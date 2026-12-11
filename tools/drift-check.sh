@@ -23,8 +23,8 @@ list_files() {
 banned='(WIM|WindTools|KeystoneLoot)'
 while IFS= read -r f; do
   case "$f" in
-    # AGENTS.md (the ban rules themselves) and tests/ (negative assertions) are excluded too.
-    *CHANGELOG*|*MEMORY*|*AGENTS.md|tests/*|*Changelog.lua|drift-check.sh|*/drift-check.sh) continue ;;
+    # AGENTS.md, its byte-identical docs/AGENTS-ARCHIVE.md, MEMORY* and tests/ are excluded.
+    *CHANGELOG*|*MEMORY*|*AGENTS.md|*AGENTS-ARCHIVE.md|tests/*|*Changelog.lua|drift-check.sh|*/drift-check.sh) continue ;;
     *package-lock.json|*.png|*.jpg|*.tga|*.blp|*.ttf|*.otf|*.ogg|*.mp3|*.zip) continue ;;
   esac
   [ -f "$f" ] || continue

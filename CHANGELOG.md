@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Docs: `AGENTS.md` und `MEMORY.md` auf die geltenden Regeln gekürzt; der vollständige bisherige Text liegt bytegleich in `docs/AGENTS-ARCHIVE.md` und `docs/MEMORY-ARCHIVE.md`. `tools/drift-check.sh` nimmt die AGENTS-Archivkopie vom Namens-Check aus, damit die Historie bytegleich bleiben kann.
+
 - „Nicht erreichbar“ hat eine Quelle: `sensor.magguu_nicht_verfuegbar` zählt genau die Geräte, die die Liste auf der System-Seite zeigt (Attribut `entity_ids`, Liste per auto-entities-`template`), damit Wartung, Navbar-Badge, „Jetzt wichtig“ und Liste übereinstimmen. Wetter und `unknown` zählen nicht mehr mit; Text „Gerät(e) nicht erreichbar“.
 
 - Home „Als Nächstes“: die vier Kalenderkarten (Arbeit, Abfuhr, Privat, Termine) stehen einmal in `dashboard/magguu-dashboard/shared/cards/next-events/` statt doppelt in den Mobile- und Tablet-Hüllen; aufgelöstes Dashboard-YAML byte-identisch (Vergleich vorher/nachher).
