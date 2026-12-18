@@ -5,7 +5,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 ## Stand
 
 - Version `6.10.4-dev` (`VERSION`, Sensor `magguu_dashboard_version`). Kein Tag.
-- Stabile Home-Assistant-Version in der Recherche: **2026.11.1** (Release 2026-11-09, Frontend `20261028.5`). Quellen: https://www.home-assistant.io/blog/2026/11/04/release-202611/ und https://github.com/home-assistant/core/releases/tag/2026.11.1 . Kein Kompatibilitäts-Claim.
+- Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
 - Arbeitsrechner: Unraid-VM `Ubuntu`, machineId `3ff4cee8-7e7c-4cc9-a262-ebf10016d570`, Repos unter `~/Projekte`. Marcos PC (`f01cf815-a384-40fb-ac18-c8450b4d5889`) nur WoW-AddOns, darf aus sein.
@@ -17,8 +17,8 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht erreichbar: eine Quelle. Sensor und Liste filtern `unavailable` auf light/switch/climate/cover/media_player, ohne Bad-Licht und Festavia. Wetter und `unknown` zählen nicht. Jinja-Filter vor dem `+` in eine `{% set %}`-Variable legen. Test `tests/test_unavailable_source.py`. Im echten HA ungetestet.
 - Als Nächstes: vier Karten unter `dashboard/magguu-dashboard/shared/cards/next-events/`. Getrennte Dateien, weil eine Liste nicht in die cards-Liste der Hülle darf und die Section je Gerät anders ist (Tablet: Untertitel und `column_span: 2`).
-- Update-Zeitlimit: curl `--retry 1 --retry-delay 2 --retry-max-time 25 --connect-timeout 10 --max-time 20`. HA bricht `shell_command` nach 60 s ab. Zeitlimit endet als „Fehlgeschlagen“, nicht als „Aktualisierung läuft“. Ein Neustart mitten im Lauf lässt den Status stehen (nicht behoben).
-- `validate.py` lehnt `custom:grid-layout` und den View-Schlüssel `layout` ab. Theme-Tokens `--mag-space-page-*`, `--mag-content-max-width*` und `--mag-space-navbar-clearance` bleiben im Theme. Datei etwa 940 Zeilen.
+- Update-Zeitlimit: curl `--retry 1 --retry-delay 2 --retry-max-time 25 --connect-timeout 10 --max-time 20`. HA bricht `shell_command` nach 60 s ab. Zeitlimit endet als „Fehlgeschlagen“, nicht als „Aktualisierung läuft“. Ein Neustart mitten im Lauf setzt denselben Status auf Fehlgeschlagen, aber nur solange er noch „Aktualisierung läuft“ ist.
+- `validate.py` lehnt `custom:grid-layout` und den View-Schlüssel `layout` ab. Theme-Tokens `--mag-space-page-*`, `--mag-content-max-width*` und `--mag-space-navbar-clearance` bleiben im Theme. Datei etwa 996 Zeilen.
 - button-card: ein `'` in einem YAML-Single-Quote beendet den String, der Rest wird still Kommentar, YAML bleibt gültig. Im JS nur Doppelquotes. `variables` kann beim Kaltstart fehlen (`variables?.x`). Dark-`secondary-text-color` `#9da1b4`, damit der Hero-Worst-Case 4.5:1 erreicht (gemessen 4.55).
 - Kamera: `entity_picture` ist immer gesetzt. Bild nur bei `streaming` oder `recording`. `idle` ohne Bild (HTTP 500 am Proxy) ist per Config nicht lösbar; Ursache liegt bei Ring/Integration. Nachteil: ein gültiges Standbild in `idle` entfällt.
 - Sections: CSS-Grid zeilenweise, kein Masonry. Letzte ungerade Kachel als volle Zeile, nicht als leere gerahmte Zelle. Navbar unten auf allen Seiten. Hell-Modus braucht `modes.light`, sonst kollidieren dunkle Fallbacks mit dunkler Schrift. Akzente über `mag-room-accent-strength` / `mag-room-accent-ink` (bewusst ohne Präfix `mag-accent-`, den der Farbtest als Farbe liest).
@@ -38,7 +38,7 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 ## Produktfakten
 
-Details und Sperren in `AGENTS.md`. Addon live **v12.1.9**. Whisper Messenger replaced WIM. Spielertext **Apply Magguu profiles**. Forever-QoL (Smart Tab, Keybinds, Boost, BigWigsStyle, MapNotes über HandyNotes) ist portabel; MapNotes ist noch nicht im Forever-Optional-Pack. Zygor/RXP nie öffentlich. Node 26 ist live, nicht gesperrt. h3 2 und js-yaml 5 nicht als erledigt beschreiben.
+Details und Sperren in `AGENTS.md`. Addon live **v12.1.10**. Whisper Messenger replaced WIM. Spielertext **Apply Magguu profiles**. Forever-QoL (Smart Tab, Keybinds, Boost, BigWigsStyle) ist portabel. HandyNotes und MapNotes nur Retail, nicht im Forever-Optional-Pack (7). Zygor/RXP nie öffentlich. Node 26 ist live, nicht gesperrt. h3 2 und js-yaml 5 nicht als erledigt beschreiben.
 
 ## CI-Merkpunkte
 

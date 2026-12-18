@@ -74,6 +74,29 @@ class ValidateRepositoryTest(unittest.TestCase):
             errors,
         )
 
+    def test_reports_jinja_state_calls_and_input_text(self) -> None:
+        self.write_yaml(
+            "cards/item.yaml",
+            "content: \"{{ states('sensor.missing_state') }}\"\n"
+            "extra: \"{{ is_state('light.missing_flag', 'on') }}\"\n"
+            "entity: input_text.missing_text\n",
+        )
+
+        _, errors = validate_repository(self.root)
+
+        self.assertIn(
+            "Nicht dokumentierte Entität sensor.missing_state: cards/item.yaml",
+            errors,
+        )
+        self.assertIn(
+            "Nicht dokumentierte Entität light.missing_flag: cards/item.yaml",
+            errors,
+        )
+        self.assertIn(
+            "Nicht dokumentierte Entität input_text.missing_text: cards/item.yaml",
+            errors,
+        )
+
 
 
     def test_reports_version_drift(self) -> None:

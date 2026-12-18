@@ -181,6 +181,12 @@ class UpdateScriptTimeoutTest(unittest.TestCase):
         text = (ROOT / "packages" / "magguu_dashboard.yaml").read_text(encoding="utf-8")
         self.assertEqual(self.errors(text), [])
 
+    def test_restart_must_clear_stuck_update_status(self) -> None:
+        text = (ROOT / "packages" / "magguu_dashboard.yaml").read_text(encoding="utf-8")
+        self.assertEqual(self.errors(text), [])
+        without = text.replace("event: start\n", "event: shutdown\n", 1)
+        self.assertTrue(any("Neustart" in error for error in self.errors(without)))
+
     def test_mutations_rejected(self) -> None:
         text = (ROOT / "packages" / "magguu_dashboard.yaml").read_text(encoding="utf-8")
         for old in ("        continue_on_error: true\n      - if:", "update_result is defined and "):

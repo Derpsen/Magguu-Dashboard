@@ -40,6 +40,26 @@ input_datetime:
     has_date: true
     has_time: true
 
+automation:
+  - alias: Magguu Dashboard Update-Status nach Neustart
+    id: magguu_dashboard_update_status_nach_neustart
+    mode: single
+    # input_text survives a restart. A run killed in the middle would otherwise
+    # stay on "Aktualisierung läuft" with no shell_command left to finish it.
+    trigger:
+      - platform: homeassistant
+        event: start
+    condition:
+      - condition: state
+        entity_id: input_text.magguu_dashboard_update_status
+        state: "Aktualisierung läuft"
+    action:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.magguu_dashboard_update_status
+        data:
+          value: "Fehlgeschlagen · Details in Benachrichtigungen"
+
 group:
   magguu_alle_lichter:
     name: Alle Lichter

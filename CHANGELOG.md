@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Entitätsprüfung: `states()`, `is_state()`, `is_state_attr()` und `state_attr()` zählen wie `entity:`. `input_text` ebenfalls. Ein Tippfehler in diesen Aufrufen fällt lokal auf. Test `tests/test_validate.py`.
+- Update-Status: Ein Home-Assistant-Neustart mitten im Lauf setzt „Aktualisierung läuft“ auf „Fehlgeschlagen“. Steht der Status woanders, bleibt er. `validate.py` verlangt die Automation. Test `tests/test_update_hint.py`.
+- Ein lokales Gate `tools/check.sh`, aufgerufen von `.githooks/pre-push`. Es enthält zusätzlich den Installer-Test und `tools/drift-check.sh`, die bisher nur in der CI liefen. Test `tests/test_local_gate.py`.
+- Recherchestand Home Assistant **2026.12.2** (2026-12-10), kein Kompatibilitäts-Claim. Abgleich `tools/ha-release-check.py`. Addon-Stand in den Kurzregeln: **v12.1.10**. Forever-Optional ist 7, ohne HandyNotes und MapNotes. MapNotes ist nicht Teil der Forever-QoL.
+
 - Docs: `AGENTS.md` und `MEMORY.md` auf die geltenden Regeln gekürzt; der vollständige bisherige Text liegt bytegleich in `docs/AGENTS-ARCHIVE.md` und `docs/MEMORY-ARCHIVE.md`. `tools/drift-check.sh` nimmt die AGENTS-Archivkopie vom Namens-Check aus, damit die Historie bytegleich bleiben kann.
 
 - „Nicht erreichbar“ hat eine Quelle: `sensor.magguu_nicht_verfuegbar` zählt genau die Geräte, die die Liste auf der System-Seite zeigt (Attribut `entity_ids`, Liste per auto-entities-`template`), damit Wartung, Navbar-Badge, „Jetzt wichtig“ und Liste übereinstimmen. Wetter und `unknown` zählen nicht mehr mit; Text „Gerät(e) nicht erreichbar“.

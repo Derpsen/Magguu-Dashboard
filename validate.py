@@ -27,11 +27,14 @@ INCLUDE_PATTERN = re.compile(
 ENTITY_ID_PATTERN = re.compile(
     r"\b(?:alarm_control_panel|automation|binary_sensor|button|calendar|camera|"
     r"climate|cover|device_tracker|event|fan|group|input_boolean|input_button|"
-    r"input_datetime|input_number|input_select|light|lock|media_player|number|"
+    r"input_datetime|input_number|input_select|input_text|light|lock|media_player|number|"
     r"person|remote|scene|script|select|sensor|sun|switch|timer|update|vacuum|"
     r"weather)\.[a-zA-Z0-9_]+\b"
 )
 STATE_REFERENCE_PATTERN = re.compile(r"states\[['\"]([^'\"]+)['\"]\]")
+STATE_CALL_PATTERN = re.compile(
+    r"\b(?:states|is_state|is_state_attr|state_attr)\(\s*['\"]([^'\"]+)['\"]"
+)
 DOCUMENTED_ENTITY_PATTERN = re.compile(r"`([^`]+\.[^`]+)`")
 ENTITY_REFERENCE_KEYS = {"entity", "entity_id", "entities"}
 
@@ -144,6 +147,9 @@ def _referenced_entities(value: Any) -> Iterable[str]:
             yield from _referenced_entities(child)
     elif isinstance(value, str):
         for candidate in STATE_REFERENCE_PATTERN.findall(value):
+            if ENTITY_ID_PATTERN.fullmatch(candidate):
+                yield candidate
+        for candidate in STATE_CALL_PATTERN.findall(value):
             if ENTITY_ID_PATTERN.fullmatch(candidate):
                 yield candidate
 
@@ -400,7 +406,55 @@ def validate_update_script(documents: Mapping[Path, Any], root: Path) -> list[st
         checks = [str(x.get("if", "")) for x in steps if "if" in x]
         if not any("update_result is defined" in c for c in checks):
             errors.append(f"{rel}: Update-Script muss fehlendes update_result (Zeitlimit) prüfen")
+        if not _clears_stuck_update_on_start(document):
+            errors.append(
+                f"{rel}: Neustart muss den Status „Aktualisierung läuft“ auf Fehlgeschlagen setzen"
+            )
     return errors
+
+
+def _as_list(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, Mapping):
+        return [value]
+    return []
+
+
+def _clears_stuck_update_on_start(document: Mapping[str, Any]) -> bool:
+    """HA restores input_text after a restart, so a run killed mid-update stays stuck."""
+    for item in _as_list(document.get("automation")):
+        if not isinstance(item, Mapping):
+            continue
+        triggers = _as_list(item.get("trigger", item.get("triggers")))
+        if not any(
+            isinstance(trig, Mapping)
+            and (trig.get("platform") or trig.get("trigger")) == "homeassistant"
+            and trig.get("event") == "start"
+            for trig in triggers
+        ):
+            continue
+        watches = False
+        for cond in _as_list(item.get("condition", item.get("conditions"))):
+            if not isinstance(cond, Mapping):
+                continue
+            entity = cond.get("entity_id")
+            entities = entity if isinstance(entity, list) else [entity]
+            if (
+                "input_text.magguu_dashboard_update_status" in entities
+                and cond.get("state") == "Aktualisierung läuft"
+            ):
+                watches = True
+        resets = any(
+            isinstance(act, Mapping)
+            and act.get("action") == "input_text.set_value"
+            and isinstance(act.get("data"), Mapping)
+            and act["data"].get("value") == "Fehlgeschlagen · Details in Benachrichtigungen"
+            for act in _as_list(item.get("action", item.get("actions")))
+        )
+        if watches and resets:
+            return True
+    return False
 
 
 # Installed version + commit and update hint (System page). The installed
