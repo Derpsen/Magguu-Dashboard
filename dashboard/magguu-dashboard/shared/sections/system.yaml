@@ -266,9 +266,9 @@
         {{ states('sensor.magguu_dashboard_version') }}
         · {{ sha[:7] if sha | regex_match('^[0-9a-f]{40}$') else 'Commit unbekannt' }}
         {% if hint == 'verfuegbar' %}
-          · Neuer Stand auf main ({{ main[:7] }}) – „Dashboard aktualisieren“
+          · Neues Release ({{ main[:7] }}) – „Dashboard aktualisieren“
         {% elif hint == 'aktuell' %}
-          · aktuell mit main
+          · aktuell mit Release
         {% else %}
           · Update-Prüfung unbekannt
         {% endif %}

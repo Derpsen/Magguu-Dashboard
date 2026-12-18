@@ -17,6 +17,7 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht erreichbar: eine Quelle. Sensor und Liste filtern `unavailable` auf light/switch/climate/cover/media_player, ohne Bad-Licht und Festavia. Wetter und `unknown` zählen nicht. Jinja-Filter vor dem `+` in eine `{% set %}`-Variable legen. Test `tests/test_unavailable_source.py`. Im echten HA ungetestet.
 - Als Nächstes: vier Karten unter `dashboard/magguu-dashboard/shared/cards/next-events/`. Getrennte Dateien, weil eine Liste nicht in die cards-Liste der Hülle darf und die Section je Gerät anders ist (Tablet: Untertitel und `column_span: 2`).
+- Release-Pin: `update-ha.sh` lädt nur das Asset in `ARCHIVE_URL` mit passender `ARCHIVE_SHA256` (erster Pin `v6.10.4` = `002f170`). Pin nur über `tools/release-pin.sh`. Der Updater in `/config` bleibt nach einer Installation erhalten (Archive tragen den vorherigen Pin). Tag `v6.10.4` wurde per Ruleset-Bypass angelegt (Tag-Erstellung ist eingeschränkt).
 - Update-Zeitlimit: curl `--retry 1 --retry-delay 2 --retry-max-time 25 --connect-timeout 10 --max-time 20`. HA bricht `shell_command` nach 60 s ab. Zeitlimit endet als „Fehlgeschlagen“, nicht als „Aktualisierung läuft“. Ein Neustart mitten im Lauf setzt denselben Status auf Fehlgeschlagen, aber nur solange er noch „Aktualisierung läuft“ ist.
 - `validate.py` lehnt `custom:grid-layout` und den View-Schlüssel `layout` ab. Theme-Tokens `--mag-space-page-*`, `--mag-content-max-width*` und `--mag-space-navbar-clearance` bleiben im Theme. Datei etwa 996 Zeilen.
 - button-card: ein `'` in einem YAML-Single-Quote beendet den String, der Rest wird still Kommentar, YAML bleibt gültig. Im JS nur Doppelquotes. `variables` kann beim Kaltstart fehlen (`variables?.x`). Dark-`secondary-text-color` `#9da1b4`, damit der Hero-Worst-Case 4.5:1 erreicht (gemessen 4.55).
@@ -31,7 +32,7 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 - Archiv-Download ist nicht per sha256 eines Release-Tags gepinnt. Dafür wären Releases nötig, und die brauchen Marcos Ja.
 - `pipx run zizmor` in `quality.yml` hat keinen Hash-Pin (pipx kann das nicht; nur CI, gering).
 - flock im HA-Container unbestätigt. mkdir-Lock: kleine TOCTOU-Lücke, kein Owner-Token, nur wenn flock fehlt.
-- Update-Hinweis: unauthentifizierte GitHub-API, stündlich, bei Fehler `unbekannt`. Ein installierter Commit neuer als `main` (nicht erwartet) würde `verfuegbar` zeigen.
+- Update-Hinweis: unauthentifizierte GitHub-API (`releases/latest`, `target_commitish`), stündlich, bei Fehler `unbekannt`. Ein Release ohne `--target <volle sha>` liefert einen Branchnamen und damit `unbekannt`. Gibt es ein neueres Release, als in `/config` gepinnt ist, zeigt die Karte „Neues Release“, bis der Pin dort angehoben ist (README „Release-Pin“, Schritt 4).
 - Von der Ubuntu-VM kein HA-`/config` und kein Token im Repo. `homeassistant.local:8123` antwortet, `/api/` ohne Token 401. Den installierten Stand sieht Marco nach „Dashboard aktualisieren“ und einem HA-Neustart (neuer REST-Sensor) auf der Karte.
 - Frontend-Rasse `setConfig is not a function` nur beim Kaltstart der Overview: lazy `sections`, nicht die Dashboard-Config. Nicht gegen das echte Frontend nachgestellt.
 - Im echten HA weiterhin ohne Sichtprüfung: Flex-Umbruch, Navbar-Abstand, Hell-Modus, Kamera-Kachel, Wetter-Kachel.

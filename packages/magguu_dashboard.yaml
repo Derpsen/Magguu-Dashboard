@@ -1,11 +1,14 @@
 shell_command:
   magguu_dashboard_update: "sh /config/magguu-dashboard-update.sh"
 
-# Newest commit on main, for the update hint on the System page. Public GitHub
-# API, unauthenticated (no token, no secret), polled at most once per hour; on
-# any failure the sensor is unavailable/"unbekannt" and the hint says so.
+# Commit of the newest release (the updater installs only pinned releases), for
+# the update hint on the System page. Releases are created with --target <sha>,
+# so target_commitish is the full commit SHA. Public GitHub API, unauthenticated
+# (no token, no secret), polled at most once per hour; on any failure the
+# sensor is unavailable/"unbekannt" and the hint says so. Entity ID stays
+# sensor.magguu_dashboard_main_commit (unchanged unique_id and name).
 rest:
-  - resource: https://api.github.com/repos/Derpsen/Magguu-Dashboard/commits/main
+  - resource: https://api.github.com/repos/Derpsen/Magguu-Dashboard/releases/latest
     scan_interval: 3600
     timeout: 15
     headers:
@@ -16,8 +19,8 @@ rest:
         unique_id: magguu_dashboard_main_commit
         icon: mdi:source-branch
         value_template: >-
-          {{ value_json.sha | string | truncate(40, true, '')
-             if value_json is mapping and value_json.sha is defined else 'unbekannt' }}
+          {{ value_json.target_commitish | string | truncate(40, true, '')
+             if value_json is mapping and value_json.target_commitish is defined else 'unbekannt' }}
 
 input_text:
   magguu_dashboard_update_status:
@@ -146,7 +149,7 @@ script:
             data:
               timestamp: "{{ now().timestamp() }}"
           # Show the new version/commit right away (template sensors are
-          # stamped by the installer) and refresh the cached main commit so
+          # stamped by the installer) and refresh the cached release commit so
           # the update hint does not flag the commit just installed.
           - action: template.reload
             continue_on_error: true
@@ -457,8 +460,8 @@ template:
         icon: mdi:source-commit
         state: "unbekannt"
 
-      # aktuell = installed commit is main, verfuegbar = main is newer/different,
-      # unbekannt = SHA of installed or main not (yet) known (e.g. GitHub unreachable).
+      # aktuell = installed commit is the newest release, verfuegbar = newer/other
+      # release, unbekannt = SHA of installed or release not (yet) known.
       - name: Magguu Dashboard Update-Hinweis
         unique_id: magguu_dashboard_update_hinweis
         icon: mdi:update

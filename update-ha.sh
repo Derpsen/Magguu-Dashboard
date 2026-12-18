@@ -8,13 +8,19 @@
 # process dies) if available, otherwise an mkdir lock; an mkdir lock older
 # than LOCK_STALE_SECONDS (10 min) is treated as stale and taken over.
 # A second concurrent run logs one line and exits 0 without changing anything.
+# Release pin: only the reviewed release archive below is installed, and only
+# if its SHA-256 matches. tools/release-pin.sh writes both lines. The running
+# (pinned) updater is put back after the install, because a release archive
+# always carries the updater of the previous pin; the pin moves only when a
+# newer update-ha.sh is installed deliberately (README, "Release-Pin").
 # Version marker: the commit SHA of the downloaded archive (GitHub writes it
 # into the tar pax header) is stamped next to VERSION into the installed
 # package, so the dashboard can show version + commit. Never read from outside.
 set -eu
 
 CONFIG_DIR=/config
-ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/archive/refs/heads/main.tar.gz
+ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/v6.10.4/magguu-dashboard-6.10.4.tar.gz
+ARCHIVE_SHA256=90318ecbaecfb778a12b0a8f641d1ed2b2ea9d6c700e80ca45a9b3af2df27ca3
 CURL_PROTO='=https'
 LOCK_MODE=auto
 LOCK_STALE_SECONDS=600
@@ -23,6 +29,7 @@ LOCK_DIR="$CONFIG_DIR/.magguu-dashboard-update.lockdir"
 LOCK_HELD=""
 WORK_DIR=""
 MAGGUU_COMMIT_SHA=""
+UPDATER_PATH="$CONFIG_DIR/magguu-dashboard-update.sh"
 
 # shellcheck disable=SC2317,SC2329 # invoked via trap (false positive with exiting functions)
 cleanup() {
@@ -93,6 +100,11 @@ main() {
   # room for unpacking and installing (validate.py enforces <= 45 s).
   curl -fsSL --proto "$CURL_PROTO" --proto-redir "$CURL_PROTO" --retry 1 --retry-delay 2 --retry-max-time 25 \
     --connect-timeout 10 --max-time 20 "$ARCHIVE_URL" -o "$ARCHIVE"
+  ARCHIVE_ACTUAL_SHA256="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
+  if [ "$ARCHIVE_ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]; then
+    echo "Prüfsumme des Release-Archivs stimmt nicht – nichts installiert." >&2
+    exit 1
+  fi
   # Commit SHA from the tar pax header ("comment=<40 hex>"); empty if absent.
   MAGGUU_COMMIT_SHA="$(gzip -dc "$ARCHIVE" 2>/dev/null | head -c 1024 | tr -d '\000' \
     | grep -o 'comment=[0-9a-f]\{40\}' | head -n 1 | cut -c9- || true)"
@@ -112,7 +124,16 @@ main() {
 
   # shellcheck source=scripts/install-dashboard.sh
   . "$INSTALLER"
+  UPDATER_KEEP=""
+  if [ -f "$UPDATER_PATH" ]; then
+    UPDATER_KEEP="$WORK_DIR/updater.keep"
+    cp -p "$UPDATER_PATH" "$UPDATER_KEEP"
+  fi
   magguu_install_dashboard "$SOURCE_DIR" "$CONFIG_DIR"
+  if [ -n "$UPDATER_KEEP" ]; then
+    cp -p "$UPDATER_KEEP" "$UPDATER_PATH"
+    chmod 755 "$UPDATER_PATH"
+  fi
 
   echo "Magguu Dashboard aktualisiert. Backup: $MAGGUU_BACKUP_DIR"
 }

@@ -64,28 +64,43 @@ fi
 
 printf 'outdated\n' > "$CONFIG_DIR/dashboard/magguu-dashboard/outdated.marker"
 # update-ha.sh reads no args/env (shell_command is callable by any HA user):
-# run a copy with the two fixed lines pointed at the test dir and a local archive.
+# run a copy with the fixed lines pointed at the test dir and a local archive
+# whose SHA-256 is pinned like a release (tools/release-pin.sh).
 ARCHIVE_SRC="$TEST_DIR/archive/Magguu-Dashboard-main"
 mkdir -p "$ARCHIVE_SRC"
 (cd "$ROOT_DIR" && tar --exclude=.git -cf - .) | (cd "$ARCHIVE_SRC" && tar -xf -)
 tar -czf "$TEST_DIR/main.tar.gz" -C "$TEST_DIR/archive" Magguu-Dashboard-main
 UPDATER="$TEST_DIR/update-ha.sh"
-sed -e "s#^CONFIG_DIR=/config\$#CONFIG_DIR=$CONFIG_DIR#" \
-  -e "s#^ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/archive/refs/heads/main.tar.gz\$#ARCHIVE_URL=file://$TEST_DIR/main.tar.gz#" \
-  -e "s#^CURL_PROTO='=https'\$#CURL_PROTO='=file'#" \
-  "$ROOT_DIR/update-ha.sh" > "$UPDATER"
-grep -q "^CONFIG_DIR=$CONFIG_DIR\$" "$UPDATER"
-grep -q "^ARCHIVE_URL=file://" "$UPDATER"
+# make_updater <target> <sha256> [proto]
+make_updater() {
+  sed -e "s#^CONFIG_DIR=/config\$#CONFIG_DIR=$CONFIG_DIR#" \
+    -e "s#^ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/.*#ARCHIVE_URL=file://$TEST_DIR/main.tar.gz#" \
+    -e "s#^ARCHIVE_SHA256=[0-9a-f]\{64\}\$#ARCHIVE_SHA256=$2#" \
+    -e "s#^CURL_PROTO='=https'\$#CURL_PROTO='${3:-=file}'#" \
+    "$ROOT_DIR/update-ha.sh" > "$1"
+  grep -q "^CONFIG_DIR=$CONFIG_DIR\$" "$1"
+  grep -q "^ARCHIVE_URL=file://" "$1"
+  grep -q "^ARCHIVE_SHA256=$2\$" "$1"
+}
+archive_sha() { sha256sum "$TEST_DIR/main.tar.gz" | cut -d' ' -f1; }
+make_updater "$UPDATER" "$(archive_sha)"
 grep -q "^CURL_PROTO='=file'\$" "$UPDATER"
 # The shipped updater only allows https downloads (a file:// archive must fail).
-sed -e "s#^CONFIG_DIR=/config\$#CONFIG_DIR=$CONFIG_DIR#" \
-  -e "s#^ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/archive/refs/heads/main.tar.gz\$#ARCHIVE_URL=file://$TEST_DIR/main.tar.gz#" \
-  "$ROOT_DIR/update-ha.sh" > "$TEST_DIR/update-ha-https.sh"
+make_updater "$TEST_DIR/update-ha-https.sh" "$(archive_sha)" "=https"
 if sh "$TEST_DIR/update-ha-https.sh" >/dev/null 2>&1; then
   echo "Updater hat ein file://-Archiv trotz --proto =https akzeptiert." >&2
   exit 1
 fi
 test -f "$CONFIG_DIR/dashboard/magguu-dashboard/outdated.marker"
+# An archive that does not match the pinned SHA-256 is not installed.
+make_updater "$TEST_DIR/update-ha-badsum.sh" "$(printf '%064d' 0)"
+if sh "$TEST_DIR/update-ha-badsum.sh" >/dev/null 2>&1; then
+  echo "Updater hat ein Archiv mit falscher Prüfsumme installiert." >&2
+  exit 1
+fi
+test -f "$CONFIG_DIR/dashboard/magguu-dashboard/outdated.marker"
+# The pinned updater in /config survives the install (archives carry an older pin).
+printf '# pinned-updater-marker\n' >> "$CONFIG_DIR/magguu-dashboard-update.sh"
 # Home Assistant kills a shell_command after 60 s; a full local update run must
 # stay far below that (the download itself is capped in update-ha.sh).
 update_start=$(date +%s)
@@ -99,6 +114,8 @@ fi
 grep -q -- '--retry 1 --retry-delay 2 --retry-max-time 25' "$ROOT_DIR/update-ha.sh"
 grep -q -- '--connect-timeout 10 --max-time 20 ' "$ROOT_DIR/update-ha.sh"
 test ! -e "$CONFIG_DIR/dashboard/magguu-dashboard/outdated.marker"
+grep -qx '# pinned-updater-marker' "$CONFIG_DIR/magguu-dashboard-update.sh"
+test -x "$CONFIG_DIR/magguu-dashboard-update.sh"
 # Archive without GitHub pax header: commit stays "unbekannt"; env cannot inject one.
 test "$(stamped_state "$PACKAGE_FILE" magguu_dashboard_commit)" = "unbekannt"
 MAGGUU_COMMIT_SHA=ffffffffffffffffffffffffffffffffffffffff sh "$UPDATER" >/dev/null
@@ -118,6 +135,7 @@ if command -v git >/dev/null 2>&1; then
     git archive --format=tar.gz --prefix=Magguu-Dashboard-main/ -o "$TEST_DIR/main.tar.gz" HEAD
   )
   EXPECTED_SHA="$(git -C "$GIT_SRC" rev-parse HEAD)"
+  make_updater "$UPDATER" "$(archive_sha)"
   sleep 1
   sh "$UPDATER" >/dev/null
   test "$(stamped_state "$PACKAGE_FILE" magguu_dashboard_commit)" = "$EXPECTED_SHA"

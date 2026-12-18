@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Update an Release gebunden: **Dashboard aktualisieren** lädt nicht mehr `main`, sondern das gepinnte Asset `magguu-dashboard-6.10.4.tar.gz` von Release `v6.10.4` (Commit `002f170`) und installiert es nur bei passender SHA-256. Der gepinnte Updater in `/config` bleibt nach der Installation erhalten. Neues Werkzeug `tools/release-pin.sh` (Asset bauen, einmalig hochladen, Pin schreiben; `--check`). Ablauf und Rückfallweg in `README.md`. `validate.py` verlangt Pin, Prüfsumme vor dem Entpacken und Wiederherstellung des Updaters. Tests `tests/test_update_hint.py`, `tests/test-install.sh` (falsche Prüfsumme installiert nichts, Updater bleibt).
+- Update-Hinweis: vergleicht den installierten Commit mit dem neuesten Release (`releases/latest`, `target_commitish`) statt mit `main`. Text „Neues Release“ / „aktuell mit Release“. Entitäts-ID `sensor.magguu_dashboard_main_commit` unverändert.
 - Entitätsprüfung: `states()`, `is_state()`, `is_state_attr()` und `state_attr()` zählen wie `entity:`. `input_text` ebenfalls. Ein Tippfehler in diesen Aufrufen fällt lokal auf. Test `tests/test_validate.py`.
 - Update-Status: Ein Home-Assistant-Neustart mitten im Lauf setzt „Aktualisierung läuft“ auf „Fehlgeschlagen“. Steht der Status woanders, bleibt er. `validate.py` verlangt die Automation. Test `tests/test_update_hint.py`.
 - Ein lokales Gate `tools/check.sh`, aufgerufen von `.githooks/pre-push`. Es enthält zusätzlich den Installer-Test und `tools/drift-check.sh`, die bisher nur in der CI liefen. Test `tests/test_local_gate.py`.

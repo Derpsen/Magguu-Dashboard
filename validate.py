@@ -299,9 +299,24 @@ ALLOWED_SHELL_COMMANDS = {
 TEMPLATE_MARKERS = ("{{", "{%", "{#")
 UPDATER_FIXED_LINES = (
     "CONFIG_DIR=/config",
-    "ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/archive/refs/heads/main.tar.gz",
     "CURL_PROTO='=https'",
     'MAGGUU_COMMIT_SHA=""',
+    'UPDATER_PATH="$CONFIG_DIR/magguu-dashboard-update.sh"',
+)
+# Release pin (tools/release-pin.sh): one release asset of this repo plus its
+# SHA-256; never a branch archive. The hash is checked before unpacking and the
+# pinned updater is restored after the install (archives carry an older pin).
+UPDATER_PIN_PATTERNS = (
+    re.compile(
+        r"ARCHIVE_URL=https://github\.com/Derpsen/Magguu-Dashboard/releases/download/"
+        r"v(\d+\.\d+\.\d+)/magguu-dashboard-\1\.tar\.gz"
+    ),
+    re.compile(r"ARCHIVE_SHA256=[0-9a-f]{64}"),
+)
+UPDATER_PIN_SNIPPETS = (
+    'sha256sum "$ARCHIVE"',
+    '[ "$ARCHIVE_ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]',
+    'cp -p "$UPDATER_KEEP" "$UPDATER_PATH"',
 )
 # The download must stay https-only (also after redirects) and time-boxed.
 UPDATER_REQUIRED_SNIPPETS = (
@@ -360,6 +375,18 @@ def validate_updater(root: Path) -> list[str]:
     for snippet in UPDATER_REQUIRED_SNIPPETS:
         if snippet not in code:
             errors.append(f"update-ha.sh: erforderlicher Teil fehlt: {snippet}")
+    for pattern in UPDATER_PIN_PATTERNS:
+        if sum(1 for line in code.splitlines() if pattern.fullmatch(line)) != 1:
+            errors.append(f"update-ha.sh: Release-Pin fehlt oder ist mehrfach gesetzt ({pattern.pattern})")
+    if "refs/heads/" in code:
+        errors.append("update-ha.sh: lädt einen Branch statt des gepinnten Release-Archivs")
+    for snippet in UPDATER_PIN_SNIPPETS:
+        if snippet not in code:
+            errors.append(f"update-ha.sh: Release-Pin-Prüfung fehlt: {snippet}")
+    hash_check = code.find('[ "$ARCHIVE_ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]')
+    unpack = code.find('tar -xzf "$ARCHIVE"')
+    if hash_check < 0 or unpack < 0 or hash_check > unpack:
+        errors.append("update-ha.sh: Prüfsumme muss vor dem Entpacken geprüft werden")
     errors.extend(_validate_updater_time_budget(code))
     assigned = set(SHELL_ASSIGN_PATTERN.findall(code)) | UPDATER_SOURCED_VARS
     for name in sorted(set(SHELL_VAR_PATTERN.findall(code))):
@@ -458,9 +485,10 @@ def _clears_stuck_update_on_start(document: Mapping[str, Any]) -> bool:
 
 
 # Installed version + commit and update hint (System page). The installed
-# commit is stamped by the installer; the newest main commit comes from one
-# unauthenticated REST call to the public GitHub API, polled at most hourly.
-MAIN_COMMIT_URL = "https://api.github.com/repos/Derpsen/Magguu-Dashboard/commits/main"
+# commit is stamped by the installer; the commit of the newest release
+# (target_commitish) comes from one unauthenticated REST call to the public
+# GitHub API, polled at most hourly. The updater installs only pinned releases.
+MAIN_COMMIT_URL = "https://api.github.com/repos/Derpsen/Magguu-Dashboard/releases/latest"
 MAIN_COMMIT_REST_KEYS = {"resource", "scan_interval", "timeout", "headers", "sensor"}
 MAIN_COMMIT_HEADERS = {"Accept", "User-Agent"}
 MIN_SCAN_INTERVAL_SECONDS = 3600
@@ -505,7 +533,7 @@ def validate_update_hint(root: Path) -> list[str]:
     ):
         errors.append(f"{rel}: Update-Hinweis muss ohne Secrets/Token/Authorization auskommen")
     if len(entries) != 1 or entries[0].get("resource") != MAIN_COMMIT_URL:
-        errors.append(f"{rel}: rest muss genau die öffentliche GitHub-main-Commit-URL abfragen ({MAIN_COMMIT_URL})")
+        errors.append(f"{rel}: rest muss genau die öffentliche GitHub-Release-URL abfragen ({MAIN_COMMIT_URL})")
     else:
         entry = entries[0]
         for key in sorted(set(entry) - MAIN_COMMIT_REST_KEYS):
@@ -523,8 +551,8 @@ def validate_update_hint(root: Path) -> list[str]:
             errors.append(f"{rel}: rest braucht genau den Sensor magguu_dashboard_main_commit")
         else:
             template = str(main[0].get("value_template", ""))
-            if set(VALUE_JSON_PATTERN.findall(template)) != {"sha"}:
-                errors.append(f"{rel}: magguu_dashboard_main_commit liest nur value_json.sha")
+            if set(VALUE_JSON_PATTERN.findall(template)) != {"target_commitish"}:
+                errors.append(f"{rel}: magguu_dashboard_main_commit liest nur value_json.target_commitish")
             if "unbekannt" not in template or "mapping" not in template:
                 errors.append(f"{rel}: magguu_dashboard_main_commit braucht Fallback 'unbekannt' bei fehlerhafter Antwort")
 

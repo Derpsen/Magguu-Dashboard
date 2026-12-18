@@ -108,8 +108,10 @@ class ValidatorEnforcesUpdateHintTest(unittest.TestCase):
         self.assertEqual(validate_update_hint(ROOT), [])
 
     def test_rest_url_must_be_fixed(self) -> None:
-        url = "https://api.github.com/repos/Derpsen/Magguu-Dashboard/commits/main"
-        self.assert_rejected(self.mutate(url, "https://example.invalid/x"), "GitHub-main-Commit-URL")
+        url = "https://api.github.com/repos/Derpsen/Magguu-Dashboard/releases/latest"
+        self.assert_rejected(self.mutate(url, "https://example.invalid/x"), "GitHub-Release-URL")
+        main = "https://api.github.com/repos/Derpsen/Magguu-Dashboard/commits/main"
+        self.assert_rejected(self.mutate(url, main), "GitHub-Release-URL")
 
     def test_polling_at_most_hourly(self) -> None:
         self.assert_rejected(self.mutate("scan_interval: 3600", "scan_interval: 60"), "scan_interval")
@@ -123,7 +125,9 @@ class ValidatorEnforcesUpdateHintTest(unittest.TestCase):
         self.assert_rejected(self.mutate("User-Agent: magguu-dashboard", "X-Evil: 1"), "headers")
 
     def test_main_commit_only_reads_sha_with_fallback(self) -> None:
-        self.assert_rejected(self.mutate("value_json.sha | string", "value_json.commit.message | string"), "value_json.sha")
+        self.assert_rejected(
+            self.mutate("value_json.target_commitish | string", "value_json.body | string"), "value_json.target_commitish"
+        )
         self.assert_rejected(self.mutate("else 'unbekannt' }}", "else 'x' }}"), "Fallback")
 
     def test_installed_commit_sensor_state_validated(self) -> None:
@@ -151,6 +155,38 @@ class UpdaterHardeningTest(unittest.TestCase):
                 (root / "update-ha.sh").write_text(fixed.replace(old, "", 1), encoding="utf-8")
                 self.assertTrue(validate_updater(root), old)
 
+
+    def test_release_pin_is_enforced(self) -> None:
+        fixed = (ROOT / "update-ha.sh").read_text(encoding="utf-8")
+        url_line = next(line for line in fixed.splitlines() if line.startswith("ARCHIVE_URL="))
+        sha_line = next(line for line in fixed.splitlines() if line.startswith("ARCHIVE_SHA256="))
+        branch = "ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/archive/refs/heads/main.tar.gz"
+        mutations = (
+            (url_line, branch),
+            (url_line, url_line.replace("magguu-dashboard-", "magguu-dashboard-9.9.9-x-", 1)),
+            (sha_line, "ARCHIVE_SHA256="),
+            (sha_line, sha_line + "\n" + sha_line),
+            ('[ "$ARCHIVE_ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]', "false"),
+            ('cp -p "$UPDATER_KEEP" "$UPDATER_PATH"', ":"),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "update-ha.sh").write_text(fixed, encoding="utf-8")
+            self.assertEqual(validate_updater(root), [])
+            for old, new in mutations:
+                self.assertIn(old, fixed)
+                (root / "update-ha.sh").write_text(fixed.replace(old, new, 1), encoding="utf-8")
+                self.assertTrue(validate_updater(root), new)
+
+    def test_hash_is_checked_before_unpacking(self) -> None:
+        fixed = (ROOT / "update-ha.sh").read_text(encoding="utf-8")
+        unpack = '  tar -xzf "$ARCHIVE" -C "$WORK_DIR"\n'
+        self.assertIn(unpack, fixed)
+        moved = fixed.replace(unpack, "", 1).replace('  ARCHIVE_ACTUAL_SHA256=', unpack + '  ARCHIVE_ACTUAL_SHA256=', 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "update-ha.sh").write_text(moved, encoding="utf-8")
+            self.assertTrue(any("vor dem Entpacken" in e for e in validate_updater(root)))
 
     def test_download_stays_within_ha_timeout(self) -> None:
         fixed = (ROOT / "update-ha.sh").read_text(encoding="utf-8")
@@ -245,9 +281,11 @@ class TemplateTest(unittest.TestCase):
             self.assertEqual(self.hint_for(installed, main), "unbekannt", (installed, main))
 
     def test_rest_value_template(self) -> None:
-        self.assertEqual(render(self.rest, {}, {"sha": SHA_B}), SHA_B)
-        self.assertEqual(render(self.rest, {}, {"sha": SHA_B + "x" * 300}), SHA_B)
-        for bad in ({"message": "API rate limit exceeded"}, [], "x", None):
+        self.assertEqual(render(self.rest, {}, {"target_commitish": SHA_B}), SHA_B)
+        self.assertEqual(render(self.rest, {}, {"target_commitish": SHA_B + "x" * 300}), SHA_B)
+        # A release created without --target <sha> names a branch: no SHA, hint "unbekannt".
+        self.assertEqual(self.hint_for(SHA_A, render(self.rest, {}, {"target_commitish": "main"})), "unbekannt")
+        for bad in ({"message": "API rate limit exceeded"}, {"sha": SHA_B}, [], "x", None):
             self.assertEqual(render(self.rest, {}, bad), "unbekannt", bad)
 
     def card_text(self, installed: str, main: str, hint: str, version: str = "6.10.1-dev") -> str:
@@ -262,10 +300,10 @@ class TemplateTest(unittest.TestCase):
         )
 
     def test_card_shows_version_sha_and_hint(self) -> None:
-        self.assertEqual(self.card_text(SHA_A, SHA_A, "aktuell"), "6.10.1-dev · aaaaaaa · aktuell mit main")
+        self.assertEqual(self.card_text(SHA_A, SHA_A, "aktuell"), "6.10.1-dev · aaaaaaa · aktuell mit Release")
         out = self.card_text(SHA_A, SHA_B, "verfuegbar")
         self.assertIn("6.10.1-dev · aaaaaaa", out)
-        self.assertIn("Neuer Stand auf main (bbbbbbb)", out)
+        self.assertIn("Neues Release (bbbbbbb)", out)
         out = self.card_text("unbekannt", "unavailable", "unbekannt")
         self.assertIn("Commit unbekannt", out)
         self.assertIn("Update-Prüfung unbekannt", out)

@@ -73,11 +73,31 @@ lovelace:
 
 ## Aktualisieren
 
-**Primär:** Auf der System-Seite **Dashboard aktualisieren**. Das lädt `main` von GitHub als Tarball (`update-ha.sh` mit `sh`/`curl`/`tar`), legt ein Backup an und ist der HA-OS-Weg – kein Git-Klon und kein Terminal-Add-on nötig.
+**Primär:** Auf der System-Seite **Dashboard aktualisieren**. Das lädt das in `update-ha.sh` gepinnte Release-Archiv (`ARCHIVE_URL`, ein Asset eines Releases dieses Repos) und installiert es nur, wenn die SHA-256 mit `ARCHIVE_SHA256` übereinstimmt; sonst bleibt alles unverändert. Danach Backup und Neuinstallation (`sh`/`curl`/`tar`/`sha256sum`). Das ist der HA-OS-Weg – kein Git-Klon und kein Terminal-Add-on nötig. `main` wird über diesen Weg nicht mehr geladen.
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.10.4-dev · 40e8820`) und ob `main` auf GitHub weiter ist („Neuer Stand auf main“). Der Vergleich nutzt die öffentliche GitHub-API (ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit main` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.10.4-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+
+### Release-Pin
+
+Der Button installiert immer genau das gepinnte Release. Ein Release-Archiv enthält das `update-ha.sh` des vorherigen Pins; deshalb stellt der Updater nach der Installation seine eigene (gepinnte) Fassung in `/config/magguu-dashboard-update.sh` wieder her. Der Pin rückt nur vor, wenn ein neueres `update-ha.sh` bewusst installiert wird.
+
+Neues Release (nur von grünem `main`):
+
+1. `git tag -a vX.Y.Z <sha> -m "Magguu-Dashboard X.Y.Z"`, `git push origin vX.Y.Z`
+2. `gh release create vX.Y.Z --target <volle sha> --title X.Y.Z` (die volle SHA ist nötig, der Update-Hinweis liest `target_commitish`)
+3. `sh tools/release-pin.sh vX.Y.Z` baut `magguu-dashboard-X.Y.Z.tar.gz` per `git archive`, lädt es einmalig als Asset hoch (ein vorhandenes Asset wird nie ersetzt) und schreibt URL und Prüfsumme in `update-ha.sh`. Committen, CI grün abwarten.
+4. Das neue `update-ha.sh` nach `/config/magguu-dashboard-update.sh` bringen: im Klon `sh install.sh` bzw. `sh update.sh`, sonst die Datei aus `main` einmal dorthin kopieren. Danach **Dashboard aktualisieren**.
+
+`sh tools/release-pin.sh --check vX.Y.Z` vergleicht das hochgeladene Asset mit dem Pin.
+
+### Rückfallweg
+
+- **Letzter Stand zurück:** Jede Installation legt ein Backup unter `/config/backups/magguu-dashboard-<Zeit>/` an (Dashboard-Ordner, Package, Theme). Inhalt zurückkopieren, Home Assistant neu starten.
+- **Älteres Release:** `update-ha.sh` mit `sh tools/release-pin.sh vA.B.C` auf ein früheres Release pinnen (Asset existiert, Prüfsumme wird von dort übernommen) und wie Schritt 4 installieren.
+- **Asset fehlt oder Prüfsumme passt nicht:** Der Button meldet „Fehlgeschlagen“ und ändert nichts. Mit `--check` prüfen, ob das Asset verändert wurde; nie die Prüfsumme an ein verändertes Asset anpassen, sondern ein neues Release erstellen.
+- **Ohne Release (Notfall):** im Klon `sh update.sh` oder `sh install.sh` installiert den Stand des Klons direkt.
 
 **Optional (nur mit Git-Klon):** Im geklonten Repository `sh update.sh` (Fast-Forward, danach Backup und Neuinstallation). Auf Home Assistant OS ohne Klon ist dieser Weg nicht verfügbar.
 
