@@ -12,7 +12,7 @@
     - !include ../navbar.yaml
 
 - type: grid
-  column_span: 2
+  column_span: 1
   cards:
     - type: custom:mushroom-template-card
       grid_options: {columns: full, rows: auto}

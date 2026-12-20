@@ -352,3 +352,41 @@ class ConsistencyTests(unittest.TestCase):
         self.assertIn("## Gestaltungssystem", design)
         for page in ("Zuhause", "Räume", "Routinen", "Klima", "Medien", "Kalender", "Sicherheit", "Energie", "System"):
             self.assertIn(f"| {page} |", design)
+
+
+class WideLayoutTests(unittest.TestCase):
+    """6.14.1: keine leeren Spalten auf Tablet/Desktop (Live-Abnahme 1640/1180 px)."""
+
+    def view(self, name):
+        return load_resolved(ROOT / f"dashboard/magguu-dashboard/tablet/views/{name}.yaml", ROOT)[0]
+
+    def test_routines_two_equal_columns(self):
+        view = self.view("03-routinen")
+        self.assertEqual(view["max_columns"], 2)
+        spans = [s.get("column_span", 1) for s in view["sections"][1:]]
+        self.assertEqual(spans, [1, 1])
+
+    def test_klima_window_column_is_never_empty(self):
+        sections = load_resolved(SHARED / "sections/klima.yaml", ROOT)
+        hints = sections[-1]
+        self.assertEqual([c["type"] for c in hints["cards"][:2]], ["heading", "heading"])
+        calm = [c for c in hints["cards"] if c.get("type") == "conditional"
+                and c["conditions"] == [{"entity": "sensor.magguu_offene_fenster", "state": "0"}]]
+        self.assertEqual(len(calm), 1)
+        self.assertIn("Alle Fenster und Türen geschlossen", str(calm[0]))
+
+    def test_home_rows_are_full_and_top_aligned(self):
+        sections = self.view("01-overview")["sections"]
+        nxt = next(s for s in sections if "Als Nächstes" in str(s["cards"][0]))
+        self.assertEqual(nxt["column_span"], 3)
+        row = [c for c in nxt["cards"] if c["type"] == "grid"]
+        self.assertEqual(len(row), 1)
+        self.assertEqual((row[0]["columns"], len(row[0]["cards"])), (4, 4))
+        attention = next(s for s in sections if "Jetzt wichtig" in str(s))
+        self.assertEqual(attention["column_span"], 3)
+        living = next(s for s in sections if "Wohnbereiche" in str(s["cards"][0]))
+        right = sections[sections.index(living) + 1]
+        self.assertEqual(living.get("column_span", 1) + right.get("column_span", 1), 3)
+        for section in (living, right):
+            self.assertEqual([c["type"] for c in section["cards"][:2]], ["heading", "heading"])
+            self.assertEqual([c["heading_style"] for c in section["cards"][:2]], ["title", "subtitle"])

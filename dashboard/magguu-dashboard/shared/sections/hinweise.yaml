@@ -1,6 +1,30 @@
 type: grid
 column_span: 1
 cards:
+  # Immer eine Überschrift und ein Inhalt: ohne offene Fenster bleibt die Spalte nicht leer (6.14.1).
+  - type: heading
+    heading: Fenster & Türen
+    heading_style: title
+  - type: heading
+    heading: Offene zuerst · Antippen für Details
+    heading_style: subtitle
+  - type: conditional
+    grid_options:
+      columns: full
+      rows: auto
+    conditions:
+      - entity: sensor.magguu_offene_fenster
+        state: '0'
+    card:
+      type: custom:mushroom-template-card
+      entity: sensor.magguu_offene_fenster
+      primary: Alle Fenster und Türen geschlossen
+      secondary: Keine Heizverluste über offene Fenster
+      icon: mdi:window-closed-variant
+      icon_color: green
+      tap_action:
+        action: more-info
+      card_mod: !include ../styles/status.yaml
   - type: conditional
     grid_options:
       columns: full
@@ -79,23 +103,6 @@ cards:
         action: more-info
       card_mod: *warning_card
 
-
-  - type: conditional
-    grid_options:
-      columns: full
-      rows: auto
-    conditions:
-      - entity: sensor.magguu_offene_fenster
-        state_not: '0'
-    card:
-      type: vertical-stack
-      cards:
-        - type: heading
-          heading: Offene Fenster & Türen
-          heading_style: title
-        - type: heading
-          heading: Antippen öffnet die jeweilige Detailansicht
-          heading_style: subtitle
 
   - type: conditional
     grid_options:

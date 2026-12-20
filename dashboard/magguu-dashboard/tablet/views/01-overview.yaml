@@ -16,8 +16,9 @@
             columns: full
         - !include ../../shared/navbar.yaml
 
+    # Volle Breite, vier gleich breite Kacheln (6.14.1: vorher Lücke rechts)
     - type: grid
-      column_span: 2
+      column_span: 3
       cards:
         - type: heading
           heading: Als Nächstes
@@ -25,10 +26,15 @@
         - type: heading
           heading: Arbeit, Abfuhr und Termine auf einen Blick
           heading_style: subtitle
-        - !include ../../shared/cards/next-events/arbeit.yaml
-        - !include ../../shared/cards/next-events/abfuhr.yaml
-        - !include ../../shared/cards/next-events/privat.yaml
-        - !include ../../shared/cards/next-events/termine.yaml
+        - type: grid
+          grid_options: { columns: full, rows: auto }
+          columns: 4
+          square: false
+          cards:
+            - !include ../../shared/cards/next-events/arbeit.yaml
+            - !include ../../shared/cards/next-events/abfuhr.yaml
+            - !include ../../shared/cards/next-events/privat.yaml
+            - !include ../../shared/cards/next-events/termine.yaml
 
     - !include ../../shared/sections/attention.yaml
 
@@ -53,8 +59,15 @@
             - !include ../../shared/cards/room-badezimmer.yaml
         - !include ../../shared/cards/alle-raeume.yaml
 
+    # Oben bündig mit „Wohnbereiche“: gleiche Überschriftenpaar-Höhe in beiden Spalten.
     - type: grid
       cards:
+        - type: heading
+          heading: Status
+          heading_style: title
+        - type: heading
+          heading: Sicherheit und Wartung
+          heading_style: subtitle
         - !include ../../shared/cards/status-shortcuts.yaml
         - type: heading
           heading: Letzte Routinen

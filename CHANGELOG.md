@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.14.1 – 2026-12-20
+
+### Changed
+
+- Routinen (Tablet/Desktop): „Letzter Start je Routine“ und „Verlauf“ in zwei gleich breiten Spalten statt einer halben Leerzeile.
+- Fenster & Türen (Klima, Sicherheit): feste Überschrift und, wenn nichts offen ist, die Zeile „Alle Fenster und Türen geschlossen“ statt einer leeren Spalte.
+- Startseite Tablet/Desktop: „Als Nächstes“ über die volle Breite mit vier gleich breiten Kacheln; „Jetzt wichtig“ als eigene volle Zeile; rechte Spalte mit Überschrift „Status“, damit sie oben bündig mit „Wohnbereiche“ beginnt.
+
 ## 6.14.0 – 2026-12-20
 
 ### Changed

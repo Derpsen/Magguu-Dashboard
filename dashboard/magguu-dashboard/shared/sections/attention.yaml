@@ -1,5 +1,6 @@
+# Volle Breite auf Tablet/Desktop: eigene Zeile nur bei einem Hinweis, sonst keine leere Spalte.
 type: grid
-column_span: 1
+column_span: 3
 visibility:
   - condition: state
     entity: sensor.magguu_wichtigster_hinweis
