@@ -155,8 +155,8 @@ class GermanFormatTests(unittest.TestCase):
         states = {"sensor.magguu_durchschnittstemperatur": {"state": "23.25"},
                   "sensor.iphone_von_marco_battery_level": {"state": "55.0"}}
         out = self.run_template(hero, {}, {}, states)
-        self.assertIn("23,3 °C", out)
-        self.assertIn("55 %", out)
+        self.assertIn("23,3\u00a0°C", out)
+        self.assertIn("55\u00a0%", out)
 
     def test_calendar_empty_entry_is_shown_once(self):
         templates = load_resolved(SHARED / "templates/button_card.yaml", ROOT)
@@ -321,3 +321,34 @@ class KlimaLayoutTests(unittest.TestCase):
         self.assertEqual(len(tiles), 5)
         self.assertTrue(all(t["grid_options"]["columns"] == 12 for t in tiles))
         self.assertEqual(len(sections), 4)
+
+
+class ConsistencyTests(unittest.TestCase):
+    def test_units_use_a_no_break_space(self):
+        pat = re.compile(r"(\}\}?|')( )(°C|%|ms)(?=[`'\"\s<]|$)")
+        bad = [(p.name, i) for p in FILES for i, line in enumerate(p.read_text().splitlines(), 1) if pat.search(line)]
+        self.assertEqual(bad, [])
+
+    def test_view_order_matches_the_bottom_navigation(self):
+        nav = [r["url"] for r in load_resolved(SHARED / "navbar.yaml", ROOT)["routes"]]
+        for device in ("mobile", "tablet"):
+            views = load_resolved(ROOT / f"dashboard/magguu-dashboard/{device}/dashboard.yaml", ROOT)["views"]
+            main = [v["path"] for v in views if not v.get("subview")]
+            self.assertEqual(main, nav, device)
+            self.assertTrue(all(v.get("subview") for v in views[len(main):]), device)
+
+    def test_icons_are_unique_per_page(self):
+        nav = load_resolved(SHARED / "navbar.yaml", ROOT)["routes"]
+        icons = [r["icon"] for r in nav]
+        self.assertEqual(len(icons), len(set(icons)))
+        self.assertIn("mdi:lightning-bolt-outline", icons)
+        self.assertNotIn("mdi:home-lightning-bolt-outline", "\n".join(p.read_text() for p in FILES))
+
+    def test_page_header_is_compact_and_documented(self):
+        tpl = load_resolved(SHARED / "templates/button_card.yaml", ROOT)["page_header_v6"]["styles"]["card"]
+        height = int(next(v["min-height"] for v in tpl if "min-height" in v).rstrip("px"))
+        self.assertLessEqual(height, 100)
+        design = (ROOT / "docs/design.md").read_text()
+        self.assertIn("## Gestaltungssystem", design)
+        for page in ("Zuhause", "Räume", "Routinen", "Klima", "Medien", "Kalender", "Sicherheit", "Energie", "System"):
+            self.assertIn(f"| {page} |", design)

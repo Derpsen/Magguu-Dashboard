@@ -86,9 +86,9 @@ hero_v5:
         const humidity=Number(weather.attributes?.humidity);
         const wind=Number(weather.attributes?.wind_speed);
         const tempText=Number.isFinite(temperature)
-          ? `${temperature.toFixed(1).replace('.',',')} °C`
+          ? `${temperature.toFixed(1).replace('.',',')} °C`
           : '—';
-        const humidityText=Number.isFinite(humidity) ? `${Math.round(humidity)} %` : '—';
+        const humidityText=Number.isFinite(humidity) ? `${Math.round(humidity)} %` : '—';
         const windText=Number.isFinite(wind) ? `${Math.round(wind)} km/h` : '—';
         return `<div class="hero-weather">
           <ha-icon class="hero-weather-icon" icon="${icons[weather.state]||'mdi:weather-partly-cloudy'}"></ha-icon>
@@ -117,8 +117,8 @@ hero_v5:
           ${pill(home?'mdi:home-account':'mdi:account-arrow-right-outline',home?'Marco zuhause':'Marco unterwegs',home?'var(--mag-accent-success, #79d98c)':'var(--mag-text-muted, #9aa0b4)')}
           ${pill('mdi:lightbulb-group',`${lights} an`,lights?'var(--mag-accent-light, #ffd166)':'var(--mag-text-muted, #9aa0b4)')}
           ${pill(windows?'mdi:window-open-variant':'mdi:window-closed-variant',windows?`${windows} offen`:'Alles zu',windows?'var(--mag-accent-warning, #ff9f43)':'var(--mag-accent-success, #79d98c)')}
-          ${pill('mdi:thermometer',Number.isFinite(parseFloat(avg?.state))?`${de(avg.state)} °C`:'—','var(--mag-accent-cover, #71b7ff)')}
-          ${pill('mdi:battery',Number.isFinite(parseFloat(battery?.state))?`${de(battery.state)} %`:'—','var(--mag-accent-media, #b48cff)')}
+          ${pill('mdi:thermometer',Number.isFinite(parseFloat(avg?.state))?`${de(avg.state)} °C`:'—','var(--mag-accent-cover, #71b7ff)')}
+          ${pill('mdi:battery',Number.isFinite(parseFloat(battery?.state))?`${de(battery.state)} %`:'—','var(--mag-accent-media, #b48cff)')}
         </div>`;
       ]]]
   styles:
@@ -181,8 +181,8 @@ page_header_v6:
   label: '[[[ return variables?.subtitle || ""; ]]]'
   styles:
     card:
-      - min-height: 132px
-      - padding: 24px
+      - min-height: 96px
+      - padding: 18px 22px
       - background: |
           [[[
             return `linear-gradient(140deg, color-mix(in srgb, ${variables?.accent || '#a891ff'} 24%, var(--mag-surface, #181927)), var(--mag-surface, #181927) 64%)`;
@@ -240,9 +240,9 @@ room_detail_header_v7:
         const isHeating=climate?.attributes?.hvac_action==='heating';
 
         if(valid(temperature) && Number.isFinite(temperatureValue))
-          items.push(pill('mdi:thermometer',`${temperatureValue.toFixed(1).replace('.',',')} °C`,'var(--state-climate-heat-color, #ff9868)'));
+          items.push(pill('mdi:thermometer',`${temperatureValue.toFixed(1).replace('.',',')} °C`,'var(--state-climate-heat-color, #ff9868)'));
         if(valid(humidity) && Number.isFinite(humidityValue))
-          items.push(pill('mdi:water-percent',`${Math.round(humidityValue)} %`,'var(--mag-accent-climate, #57cbd3)'));
+          items.push(pill('mdi:water-percent',`${Math.round(humidityValue)} %`,'var(--mag-accent-climate, #57cbd3)'));
         if(valid(lights) && Number.isFinite(lightCount))
           items.push(pill(lightCount?'mdi:lightbulb-group':'mdi:lightbulb-group-off',lightCount?`${lightCount} an`:'Licht aus',lightCount?'var(--mag-accent-light, #ffd166)':'var(--mag-text-muted, #9aa0b4)'));
         if(variables?.opening_entity) {
@@ -337,9 +337,9 @@ room_visual_v5:
         const validTemperature=t&&!['unknown','unavailable'].includes(t.state)&&Number.isFinite(tv);
         const validHumidity=h&&!['unknown','unavailable'].includes(h.state)&&Number.isFinite(hv);
         if(!validTemperature) return '';
-        const temperature=`${tv.toFixed(1).replace('.',',')} °C`;
+        const temperature=`${tv.toFixed(1).replace('.',',')} °C`;
         const humidity=validHumidity
-          ? `<span class="room-humidity"><ha-icon icon="mdi:water-percent"></ha-icon>${Math.round(hv)} %</span>`
+          ? `<span class="room-humidity"><ha-icon icon="mdi:water-percent"></ha-icon>${Math.round(hv)} %</span>`
           : '';
         return `<div class="room-climate-pill">
           <ha-icon class="room-temperature-icon" icon="mdi:thermometer"></ha-icon>
@@ -458,7 +458,7 @@ room_action_v5:
       if (variables?.tilt_entity && entity?.state === 'on' && states?.[variables?.tilt_entity]?.state === 'tilted') return 'Gekippt';
       if (entity?.entity_id?.startsWith('climate.')) {
         const value = entity?.attributes?.current_temperature;
-        return Number.isFinite(Number(value)) ? `${Number(value).toFixed(1).replace('.', ',')} °C` : 'Heizung';
+        return Number.isFinite(Number(value)) ? `${Number(value).toFixed(1).replace('.', ',')} °C` : 'Heizung';
       }
       return ['on','playing','heat'].includes(entity?.state) ? (variables?.active_label || 'An') : (variables?.inactive_label || 'Aus');
     ]]]

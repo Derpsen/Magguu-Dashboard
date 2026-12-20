@@ -27,7 +27,7 @@
         rows: auto
       entity: sensor.openccu_systemzustand
       primary: OpenCCU
-      secondary: "{{ 'Systemzustand ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Systemzustand nicht verfügbar' }}"
+      secondary: "{{ 'Systemzustand ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Systemzustand nicht verfügbar' }}"
       icon: mdi:home-automation
       icon_color: "{{ 'green' if states(entity) | float(0) >= 95 else 'orange' }}"
       tap_action: {action: more-info}
@@ -50,7 +50,7 @@
         rows: auto
       entity: sensor.homematic_ip_zentrale_duty_cycle_level
       primary: Funkauslastung
-      secondary: "{{ 'Duty Cycle ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
+      secondary: "{{ 'Duty Cycle ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:radio-tower
       icon_color: >-
         {% set value = states(entity) | float(0) %}
@@ -63,7 +63,7 @@
         rows: auto
       entity: sensor.homematic_ip_zentrale_carrier_sense_level
       primary: Funkstörung
-      secondary: "{{ 'Carrier Sense ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
+      secondary: "{{ 'Carrier Sense ' ~ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:access-point-network
       icon_color: >-
         {% set value = states(entity) | float(0) %}
@@ -76,7 +76,7 @@
         rows: auto
       entity: sensor.openccu_verbindungslatenz
       primary: Verbindung
-      secondary: "{{ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' ms' if states(entity) | is_number else 'Nicht verfügbar' }}"
+      secondary: "{{ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' ms' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:timer-outline
       icon_color: blue
       tap_action: {action: more-info}
@@ -89,7 +89,7 @@
       primary: iPhone von Marco
       secondary: >-
         {% set charge = {'Charging': 'Lädt', 'Not Charging': 'Lädt nicht', 'Full': 'Voll geladen'}.get(states('sensor.iphone_von_marco_battery_state')) %}
-        {{ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}{{ ' · ' ~ charge if charge else '' }}
+        {{ (states(entity) | float) | round(1) | string | replace('.0', '') | replace('.', ',') ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}{{ ' · ' ~ charge if charge else '' }}
       icon: mdi:battery
       icon_color: >-
         {% set value = states(entity) | int(0) %}
@@ -389,7 +389,7 @@
           primary: Energie
           secondary: Verbrauch und Messquellen
           multiline_secondary: true
-          icon: mdi:home-lightning-bolt-outline
+          icon: mdi:lightning-bolt-outline
           icon_color: amber
           tap_action:
             action: navigate

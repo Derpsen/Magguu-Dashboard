@@ -1,6 +1,6 @@
 - title: Energie
   path: energie
-  icon: mdi:home-lightning-bolt-outline
+  icon: mdi:lightning-bolt-outline
   theme: Magguu Midnight
   type: sections
   max_columns: 3

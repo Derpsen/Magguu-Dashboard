@@ -61,3 +61,26 @@ Das Dashboard orientiert sich konzeptionell an modernen Smart-Home-Oberflächen 
 - Smartphone: eine Spalte, Bottom Navigation
 - Tablet: zwei oder drei Spalten je nach Breite
 - Desktop: maximale Inhaltsbreite, keine extrem breiten Karten
+
+## Gestaltungssystem
+
+Ab 6.14.0 verbindlich für Handy und Tablet. Werte stehen in `themes/magguu_midnight.yaml`, Bausteine in `dashboard/magguu-dashboard/shared/templates/button_card.yaml` und `shared/styles/`.
+
+- **Seitenkopf:** `page_header_v6`, Höhe mindestens 96 px, Innenabstand 18 px × 22 px, Symbol links, Titel 26 px, Untertitel 13 px. Der Verlauf nutzt die Seitenfarbe zu 24 % und läuft in die Kartenfläche aus.
+- **Abschnitte:** immer zwei `heading`-Karten (Titel, Untertitel) über dem Inhalt, keine Überschrift in einer Karte.
+- **Karten:** Fläche `--mag-surface`, Rand `--mag-border`, Radius `--mag-radius-card`. Raumkarten mit `styles/room.yaml` (gleiche Höhe im Raster).
+- **Zustände:** Symbol in Akzent- oder Gerätefarbe, wenn aktiv (an, offen, läuft); gedimmt (`--secondary-text-color`), wenn aus. Warnung `--mag-accent-warning`, Fehler `--mag-accent-error`, gut `--mag-accent-success`.
+- **Texte:** Rollläden „Offen“, „Geschlossen“, „Teilweise offen“, „Öffnet“, „Schließt“, Gruppen „3 geschlossen“; Fenster „Offen“, „Gekippt“, „Geschlossen“. Zahlen mit Komma, Einheit mit geschütztem Leerzeichen (`23,3 °C`).
+- **Reihenfolge:** Ansichten in der Reihenfolge der unteren Navigation, Raumseiten und Dienste als Unteransichten.
+
+| Seite | Farbe | Symbol |
+|---|---|---|
+| Zuhause | Begrüßung (Hero) | `mdi:home-outline` |
+| Räume | `#a891ff` | `mdi:floor-plan` |
+| Routinen | `#a891ff` | `mdi:timeline-clock-outline` |
+| Klima | `#57cbd3` | `mdi:home-thermometer-outline` |
+| Medien | `#b48cff` | `mdi:play-box-multiple-outline` |
+| Kalender | `#b48cff` | `mdi:calendar-month-outline` |
+| Sicherheit | `#79d98c` | `mdi:shield-home-outline` |
+| Energie | `#ffd166` | `mdi:lightning-bolt-outline` |
+| System | `#a891ff` | `mdi:cog-outline` |

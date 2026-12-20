@@ -27,7 +27,7 @@
             sub: >-
               [[[
                 const value = Number(entity?.state);
-                return Number.isFinite(value) ? `${value.toFixed(1).replace('.', ',')} °C` : 'Nicht verfügbar';
+                return Number.isFinite(value) ? `${value.toFixed(1).replace('.', ',')} °C` : 'Nicht verfügbar';
               ]]]
           tap_action:
             action: more-info
@@ -41,7 +41,7 @@
             sub: >-
               [[[
                 const value = Number(entity?.state);
-                return Number.isFinite(value) ? `${Math.round(value)} %` : 'Nicht verfügbar';
+                return Number.isFinite(value) ? `${Math.round(value)} %` : 'Nicht verfügbar';
               ]]]
           tap_action:
             action: more-info

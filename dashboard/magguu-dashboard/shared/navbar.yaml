@@ -45,7 +45,7 @@ routes:
     icon_selected: mdi:shield-home
     label: Sicherheit
   - url: energie
-    icon: mdi:home-lightning-bolt-outline
+    icon: mdi:lightning-bolt-outline
     icon_selected: mdi:home-lightning-bolt
     label: Energie
   - url: system

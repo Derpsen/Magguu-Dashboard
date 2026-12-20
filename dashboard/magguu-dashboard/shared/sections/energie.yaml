@@ -6,7 +6,7 @@
         columns: full
       template: page_header_v6
       name: Energie & Verbrauch
-      icon: mdi:home-lightning-bolt-outline
+      icon: mdi:lightning-bolt-outline
       variables:
         subtitle: Verbrauch öffnen und Messquellen kontrolliert ergänzen
         accent: '#ffd166'

@@ -85,7 +85,7 @@ class ButtonCardEscapingTest(unittest.TestCase):
         # 6.13.0: nur Zahlen werden angezeigt (deutsches Format), alles andere als „—“.
         self.assertEqual(chips.count("—"), 2)
         mixed = run_template(hero["chips"], {}, {}, {"sensor.magguu_durchschnittstemperatur": {"state": "21.5" + PAYLOAD}})
-        self.assertIn("21,5 °C", mixed)
+        self.assertIn("21,5\u00a0°C", mixed)
         self.assertNotIn("img", mixed)
 
 
