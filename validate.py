@@ -306,12 +306,23 @@ UPDATER_FIXED_LINES = (
 # Release pin (tools/release-pin.sh): one release asset of this repo plus its
 # SHA-256; never a branch archive. The hash is checked before unpacking and the
 # pinned updater is restored after the install (archives carry an older pin).
+# A newer release is taken only from the GitHub release API: its updater asset
+# must match the sha256 digest GitHub publishes, and its own pin must name that
+# same tag. main is never fetched.
 UPDATER_PIN_PATTERNS = (
     re.compile(
         r"ARCHIVE_URL=https://github\.com/Derpsen/Magguu-Dashboard/releases/download/"
         r"v(\d+\.\d+\.\d+)/magguu-dashboard-\1\.tar\.gz"
     ),
     re.compile(r"ARCHIVE_SHA256=[0-9a-f]{64}"),
+    re.compile(r"RELEASE_TAG=v\d+\.\d+\.\d+"),
+)
+UPDATER_HANDOFF_SNIPPETS = (
+    "LATEST_URL=https://api.github.com/repos/Derpsen/Magguu-Dashboard/releases/latest",
+    "UPDATER_ASSET=magguu-dashboard-update.sh",
+    "https://github.com/Derpsen/Magguu-Dashboard/releases/download/*",
+    '[ "$NEXT_SHA" != "$LATEST_HEX" ]',
+    'exec sh "$UPDATER_PATH"',
 )
 UPDATER_PIN_SNIPPETS = (
     'sha256sum "$ARCHIVE"',
@@ -383,10 +394,29 @@ def validate_updater(root: Path) -> list[str]:
     for snippet in UPDATER_PIN_SNIPPETS:
         if snippet not in code:
             errors.append(f"update-ha.sh: Release-Pin-Prüfung fehlt: {snippet}")
+    for snippet in UPDATER_HANDOFF_SNIPPETS:
+        if snippet not in code:
+            errors.append(f"update-ha.sh: Release-Wechsel fehlt: {snippet}")
+    url_version = re.search(
+        r"^ARCHIVE_URL=https://github\.com/Derpsen/Magguu-Dashboard/releases/download/v(\d+\.\d+\.\d+)/",
+        code,
+        re.MULTILINE,
+    )
+    tag_version = re.search(r"^RELEASE_TAG=v(\d+\.\d+\.\d+)$", code, re.MULTILINE)
+    if url_version is None or tag_version is None or url_version.group(1) != tag_version.group(1):
+        errors.append("update-ha.sh: RELEASE_TAG und ARCHIVE_URL nennen unterschiedliche Versionen")
     hash_check = code.find('[ "$ARCHIVE_ACTUAL_SHA256" != "$ARCHIVE_SHA256" ]')
     unpack = code.find('tar -xzf "$ARCHIVE"')
     if hash_check < 0 or unpack < 0 or hash_check > unpack:
         errors.append("update-ha.sh: Prüfsumme muss vor dem Entpacken geprüft werden")
+    handoff = code.find('[ "$NEXT_SHA" != "$LATEST_HEX" ]')
+    restart = code.find('exec sh "$UPDATER_PATH"')
+    if handoff < 0 or restart < 0 or handoff > restart:
+        errors.append("update-ha.sh: neuer Updater muss vor dem Start geprüft werden")
+    for curl in _curl_commands(code):
+        for flag in ('--proto "$CURL_PROTO"', '--proto-redir "$CURL_PROTO"'):
+            if flag not in curl:
+                errors.append(f"update-ha.sh: curl ohne {flag}")
     errors.extend(_validate_updater_time_budget(code))
     assigned = set(SHELL_ASSIGN_PATTERN.findall(code)) | UPDATER_SOURCED_VARS
     for name in sorted(set(SHELL_VAR_PATTERN.findall(code))):
@@ -397,21 +427,42 @@ def validate_updater(root: Path) -> list[str]:
     return errors
 
 
+def _curl_commands(code: str) -> list[str]:
+    """One string per curl invocation, with backslash continuations joined."""
+    joined: list[str] = []
+    buffer = ""
+    for line in code.splitlines():
+        buffer = f"{buffer} {line.strip()}" if buffer else line
+        if buffer.rstrip().endswith("\\"):
+            buffer = buffer.rstrip()[:-1]
+            continue
+        joined.append(buffer)
+        buffer = ""
+    if buffer:
+        joined.append(buffer)
+    return [line for line in joined if re.search(r"(?:^|\s)curl\s", line)]
+
+
 def _validate_updater_time_budget(code: str) -> list[str]:
-    options: dict[str, int] = {}
-    for name, value in CURL_INT_OPTION.findall(code):
-        if name in options:
-            return [f"update-ha.sh: curl-Option --{name} mehrfach gesetzt"]
-        options[name] = int(value)
-    if "max-time" not in options:
-        return ["update-ha.sh: curl braucht ein festes --max-time <sek>"]
-    retries = options.get("retry", 0)
-    if retries and "retry-delay" not in options:
-        return ["update-ha.sh: mit --retry ist ein festes --retry-delay <sek> nötig (Zeitbudget)"]
-    worst = (retries + 1) * options["max-time"] + retries * options.get("retry-delay", 0)
+    curls = _curl_commands(code)
+    if not curls:
+        return ["update-ha.sh: kein curl"]
+    worst = 0
+    for curl in curls:
+        options: dict[str, int] = {}
+        for name, value in CURL_INT_OPTION.findall(curl):
+            if name in options:
+                return [f"update-ha.sh: curl-Option --{name} mehrfach in einem Aufruf"]
+            options[name] = int(value)
+        if "max-time" not in options:
+            return ["update-ha.sh: jeder curl braucht ein festes --max-time <sek>"]
+        retries = options.get("retry", 0)
+        if retries and "retry-delay" not in options:
+            return ["update-ha.sh: mit --retry ist ein festes --retry-delay <sek> nötig (Zeitbudget)"]
+        worst += (retries + 1) * options["max-time"] + retries * options.get("retry-delay", 0)
     if worst > UPDATER_DOWNLOAD_BUDGET_SECONDS:
         return [
-            f"update-ha.sh: Download kann {worst} s dauern; HA bricht shell_command nach 60 s ab "
+            f"update-ha.sh: Downloads können zusammen {worst} s dauern; HA bricht shell_command nach 60 s ab "
             f"(Budget {UPDATER_DOWNLOAD_BUDGET_SECONDS} s)"
         ]
     return []

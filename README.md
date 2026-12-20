@@ -81,14 +81,14 @@ Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Vers
 
 ### Release-Pin
 
-Der Button installiert immer genau das gepinnte Release. Ein Release-Archiv enthält das `update-ha.sh` des vorherigen Pins; deshalb stellt der Updater nach der Installation seine eigene (gepinnte) Fassung in `/config/magguu-dashboard-update.sh` wieder her. Der Pin rückt nur vor, wenn ein neueres `update-ha.sh` bewusst installiert wird.
+Der Button installiert das gepinnte Release, geprüft per SHA-256. Liegt auf GitHub ein neueres Release `vX.Y.Z`, lädt der Updater vorher dessen Release-Asset magguu-dashboard-update.sh (nicht `main`), prüft die SHA-256, die GitHub zum Asset veröffentlicht, und startet nur diese Fassung. Die muss denselben Tag in `RELEASE_TAG` und `ARCHIVE_URL` tragen. Ältere Tags, fehlende Prüfsumme oder eine andere Adresse werden ignoriert; dann bleibt der bisherige Pin. Ein Release-Archiv enthält den Updater des vorherigen Pins, deshalb stellt der laufende Updater sich nach der Installation selbst wieder her.
 
 Neues Release (nur von grünem `main`):
 
 1. `git tag -a vX.Y.Z <sha> -m "Magguu-Dashboard X.Y.Z"`, `git push origin vX.Y.Z`
 2. `gh release create vX.Y.Z --target <volle sha> --title X.Y.Z` (die volle SHA ist nötig, der Update-Hinweis liest `target_commitish`)
-3. `sh tools/release-pin.sh vX.Y.Z` baut `magguu-dashboard-X.Y.Z.tar.gz` per `git archive`, lädt es einmalig als Asset hoch (ein vorhandenes Asset wird nie ersetzt) und schreibt URL und Prüfsumme in `update-ha.sh`. Committen, CI grün abwarten.
-4. Das neue `update-ha.sh` nach `/config/magguu-dashboard-update.sh` bringen. Ein Klick auf **Dashboard aktualisieren** reicht dafür nicht: der installierte Updater lädt sein eigenes (altes) Release und stellt sich danach selbst wieder her. Auf Home Assistant OS im Terminal-Add-on, mit der vollen SHA des Pin-Commits aus Schritt 3 und der SHA-256 von dessen `update-ha.sh` (`sha256sum update-ha.sh`):
+3. `sh tools/release-pin.sh vX.Y.Z` baut `magguu-dashboard-X.Y.Z.tar.gz` per `git archive`, lädt das Archiv und die gepinnte `update-ha.sh` einmalig als Assets hoch (vorhandene Assets werden nie ersetzt) und schreibt Tag, URL und Prüfsumme in `update-ha.sh`. Committen, CI grün abwarten.
+4. Einmalig, nur solange in `/config` noch ein Updater ohne Release-Wechsel liegt (Pin `v6.11.0` und älter): die neue `update-ha.sh` nach `/config/magguu-dashboard-update.sh` bringen. Danach genügt **Dashboard aktualisieren**; der Updater holt sich neuere Fassungen selbst. Auf Home Assistant OS im Terminal-Add-on, mit der vollen SHA des Pin-Commits aus Schritt 3 und der SHA-256 von dessen `update-ha.sh` (`sha256sum update-ha.sh`):
 
    ```sh
    wget -O /tmp/magguu-update.sh https://raw.githubusercontent.com/Derpsen/Magguu-Dashboard/<pin-sha>/update-ha.sh && echo "<sha256>  /tmp/magguu-update.sh" | sha256sum -c - && cp /tmp/magguu-update.sh /config/magguu-dashboard-update.sh

@@ -114,7 +114,7 @@ if [ "$update_secs" -ge 30 ]; then
 fi
 # The shipped curl call stays inside the HA time budget (also enforced by validate.py).
 grep -q -- '--retry 1 --retry-delay 2 --retry-max-time 25' "$ROOT_DIR/update-ha.sh"
-grep -q -- '--connect-timeout 10 --max-time 20 ' "$ROOT_DIR/update-ha.sh"
+grep -q -- '--connect-timeout 10 --max-time 15 ' "$ROOT_DIR/update-ha.sh"
 test ! -e "$CONFIG_DIR/dashboard/magguu-dashboard/outdated.marker"
 grep -qx '# pinned-updater-marker' "$CONFIG_DIR/magguu-dashboard-update.sh"
 test -x "$CONFIG_DIR/magguu-dashboard-update.sh"

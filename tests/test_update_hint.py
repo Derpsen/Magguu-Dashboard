@@ -150,7 +150,7 @@ class UpdaterHardeningTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             fixed = (ROOT / "update-ha.sh").read_text(encoding="utf-8")
-            for old in ("CURL_PROTO='=https'", '--proto "$CURL_PROTO"', "--max-time 20"):
+            for old in ("CURL_PROTO='=https'", '--proto "$CURL_PROTO"', "--max-time 15"):
                 self.assertIn(old, fixed)
                 (root / "update-ha.sh").write_text(fixed.replace(old, "", 1), encoding="utf-8")
                 self.assertTrue(validate_updater(root), old)
@@ -195,7 +195,7 @@ class UpdaterHardeningTest(unittest.TestCase):
             (root / "update-ha.sh").write_text(fixed, encoding="utf-8")
             self.assertEqual(validate_updater(root), [])
             for old, new in (
-                ("--max-time 20", "--max-time 120"),
+                ("--max-time 15", "--max-time 120"),
                 ("--retry 1 ", "--retry 3 "),
                 ("--retry-delay 2 ", ""),
             ):

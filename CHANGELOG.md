@@ -6,6 +6,7 @@
 
 - Esszimmer-Wandtaster T3/T4 kurz steuern vier Rollläden gemeinsam: `cover.kuche_kuche_rollade` und `cover.wohnzimmer_wohnzimmer_rollade_links`, `_mitte`, `_rechts` (bisher nur Mitte). Fährt mindestens einer, stoppen alle vier; sonst alle hoch (T3) bzw. runter (T4). Automations-IDs unverändert. Test `tests/test_ccu_ersatz.py`.
 - README „Release-Pin“: Der Updater in `/config` muss für einen neuen Pin ersetzt werden (wget-Zeile mit Pin-Commit und SHA-256); ein Klick auf **Dashboard aktualisieren** installiert nur das bisher gepinnte Release.
+- Update ohne Handarbeit: `update-ha.sh` liest das neueste GitHub-Release (API, nie `main`). Ist der Tag höher, wird dessen Asset `magguu-dashboard-update.sh` geladen, gegen die von GitHub veröffentlichte SHA-256 geprüft und nur dann gestartet. Downgrade, fehlende Prüfsumme oder eine andere Adresse bleiben beim bisherigen Pin. `tools/release-pin.sh` lädt diese Datei als Asset hoch. Ein letztes manuelles Kopieren bleibt für den Updater `v6.11.0` in `/config` nötig. Test: `validate.py` summiert alle curl-Aufrufe und verlangt die Prüfung vor dem Start.
 - Version `6.11.1`.
 
 ## 6.11.0 – 2026-12-20

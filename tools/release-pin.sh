@@ -36,6 +36,9 @@ if [ "$mode" = check ]; then
   actual="$(sha256sum "$work/$asset" | cut -d' ' -f1)"
   grep -qx "ARCHIVE_URL=$url" "$UPDATER" || { echo "update-ha.sh pinnt nicht $url" >&2; exit 1; }
   grep -qx "ARCHIVE_SHA256=$actual" "$UPDATER" || { echo "Prüfsumme weicht ab: Asset $actual" >&2; exit 1; }
+  grep -qx "RELEASE_TAG=$tag" "$UPDATER" || { echo "update-ha.sh pinnt nicht $tag" >&2; exit 1; }
+  gh release download "$tag" -R "$REPO" -p magguu-dashboard-update.sh -D "$work"
+  cmp -s "$work/magguu-dashboard-update.sh" "$UPDATER" || { echo "Updater-Asset weicht von update-ha.sh ab" >&2; exit 1; }
   echo "release-pin: OK ($tag, $actual)"
   exit 0
 fi
@@ -55,8 +58,17 @@ else
   gh release upload "$tag" -R "$REPO" "$work/$asset"
 fi
 
-sed -e "s#^ARCHIVE_URL=.*#ARCHIVE_URL=$url#" \
+sed -e "s#^RELEASE_TAG=.*#RELEASE_TAG=$tag#" \
+  -e "s#^ARCHIVE_URL=.*#ARCHIVE_URL=$url#" \
   -e "s#^ARCHIVE_SHA256=.*#ARCHIVE_SHA256=$sha#" \
   "$UPDATER" > "$work/update-ha.sh"
 cat "$work/update-ha.sh" > "$UPDATER"
+# The updater asset is what an already installed (older) updater downloads,
+# checks against GitHub's asset digest and then runs. Never replaced.
+updater_asset=magguu-dashboard-update.sh
+if gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name' | grep -qx "$updater_asset"; then
+  echo "Updater-Asset existiert bereits, es wird nicht ersetzt."
+else
+  gh release upload "$tag" -R "$REPO" "$UPDATER#$updater_asset"
+fi
 echo "release-pin: $tag ($commit) -> $sha"
