@@ -27,7 +27,6 @@ COVERS = [
     "cover.wohnzimmer_wohnzimmer_rollade_rechts",
 ]
 HUE_ROOMS = ["light.wohnzimmer_wohnzimmer", "light.esszimmer_esszimmer"]
-RED = [0, 100]
 
 # id -> (trigger entity, expected event_type); CCU program numbers in the comments.
 BUTTONS = {
@@ -97,28 +96,31 @@ def _as_list(value) -> list:
     return value if isinstance(value, list) else [value]
 
 
-def _ring_result(states: dict[str, str]) -> dict[str, tuple] | None:
-    """Simulate the choose block: which ring ends up how, or None (nothing done)."""
-    choose = BAD_RINGS["action"][-1]["choose"]
-    for branch in choose:
-        if all(states.get(c["entity_id"]) == c["state"] for c in branch["conditions"]):
-            result: dict[str, tuple] = {}
-            for step in branch["sequence"]:
-                data = step.get("data", {})
-                for entity in _as_list(step["target"]["entity_id"]):
-                    if step["action"] == "light.turn_off":
-                        result[entity] = ("aus",)
-                    else:
-                        result[entity] = ("an", data.get("brightness_pct"), tuple(data.get("hs_color", ())),
-                                          data.get("effect"))
-            return result
-    return None
-
-
 BAD_RINGS = AUTOMATIONS["magguu_ccu_bad_leuchtringe"]
-BRIGHT = ("an", 100, (0, 100), "ON")
-NIGHT = ("an", 5, (0, 100), "ON")
-OFF = ("aus",)
+NIGHT = [{"action": "light.turn_on", "target": {"entity_id": list(RINGS)}, "data": {"brightness_pct": 5}}]
+OFF = [{"action": "light.turn_off", "target": {"entity_id": list(RINGS)}}]
+
+
+def ring_actions(main="off", sun="below_horizon", gate="on", **after_delay):
+    """Evaluate the actual YAML state guards before and after the wait."""
+    states = {MAIN: main, "sun.sun": sun, GATE["entity_id"]: gate, RING_TOP: "off", RING_BOTTOM: "on"}
+
+    def matches(c):
+        assert c["condition"] == "state"
+        return all(states[e] in _as_list(c["state"]) for e in _as_list(c["entity_id"]))
+
+    if not all(map(matches, BAD_RINGS["condition"])):
+        return []
+    states.update(after_delay)
+    for step in BAD_RINGS["action"][1:]:
+        if "choose" in step:
+            for branch in step["choose"]:
+                if all(map(matches, branch["conditions"])):
+                    return branch["sequence"]
+            return step.get("default", [])
+        if not matches(step):
+            return []
+    return []
 
 
 class BadTest(unittest.TestCase):
@@ -140,36 +142,30 @@ class BadTest(unittest.TestCase):
         first = BAD_RINGS["action"][0]
         self.assertEqual(first, {"if": [{"condition": "trigger", "id": "licht_aus"}],
                                  "then": [{"delay": {"seconds": 1}}]})
-        self.assertIn("choose", BAD_RINGS["action"][1])
-        self.assertEqual(len(BAD_RINGS["action"]), 2)
+        self.assertIn("choose", BAD_RINGS["action"][-1])
 
-    def test_desired_state_table(self) -> None:
-        cases = (
-            ("on", "above_horizon", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
-            ("on", "below_horizon", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
-            ("on", "unavailable", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
-            ("off", "below_horizon", {RING_TOP: OFF, RING_BOTTOM: NIGHT}),
-            ("off", "above_horizon", {RING_TOP: OFF, RING_BOTTOM: OFF}),
-            ("off", "unavailable", None),
-            ("unavailable", "below_horizon", None),
-            ("unknown", "above_horizon", None),
-        )
-        for main, sun, expected in cases:
-            self.assertEqual(_ring_result({MAIN: main, "sun.sun": sun}), expected, (main, sun))
+    def test_night_both_channels_brightness_only(self) -> None:
+        self.assertEqual(ring_actions(), NIGHT)
+        self.assertEqual(ring_actions(sun="above_horizon"), OFF)
 
-    def test_night_light_ramps_one_second(self) -> None:
-        night = BAD_RINGS["action"][-1]["choose"][1]["sequence"]
-        on = [step for step in night if step["action"] == "light.turn_on"]
-        self.assertEqual(on[0]["data"]["transition"], 1)
+    def test_direct_links_have_priority(self) -> None:
+        for sun in ("above_horizon", "below_horizon", "unavailable", "unknown"):
+            self.assertEqual(ring_actions("on", sun), [])
+        for branch in BAD_RINGS["action"][-1]["choose"]:
+            self.assertIn(branch["sequence"], (NIGHT, OFF))
 
-    def test_only_the_two_rings_are_switched(self) -> None:
-        targets = {
-            entity
-            for branch in BAD_RINGS["action"][-1]["choose"]
-            for step in branch["sequence"]
-            for entity in _as_list(step["target"]["entity_id"])
-        }
-        self.assertEqual(targets, set(RINGS))
+    def test_start_and_activation_require_known_states(self) -> None:
+        self.assertEqual(ring_actions(gate="off"), [])
+        for missing in ("unavailable", "unknown", None):
+            for entity in (MAIN, "sun.sun", GATE["entity_id"], *RINGS):
+                with self.subTest(entity=entity, missing=missing):
+                    self.assertEqual(ring_actions(**{entity: missing}), [])
+
+    def test_changes_during_delay(self) -> None:
+        self.assertEqual(ring_actions(**{GATE["entity_id"]: "off"}), [])
+        self.assertEqual(ring_actions(**{MAIN: "on"}), [])
+        self.assertEqual(ring_actions(**{"sun.sun": "above_horizon"}), OFF)
+        self.assertEqual(ring_actions(sun="above_horizon", **{"sun.sun": "below_horizon"}), NIGHT)
 
 
 class TargetTest(unittest.TestCase):

@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.1 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.2-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -117,10 +117,11 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 
 | Bad-Licht | Sonne | Ring oben (Kanal 8) | Ring unten (Kanal 12) |
 |---|---|---|---|
-| an | egal | rot 100 % | rot 100 % |
-| aus | unter dem Horizont | aus | rot 5 % (Rampe 1 s) |
+| an | egal | Direktverknüpfung | Direktverknüpfung |
+| aus | unter dem Horizont | 5 % | 5 % |
 | aus | über dem Horizont | aus | aus |
-| nicht erreichbar oder unbekannt | egal | unverändert | unverändert |
+
+Ohne Freigabe oder bei unbekanntem Schalter-, Sonnen- oder Ringzustand greift Home Assistant nicht ein. Auch nach der Wartezeit gelten diese Prüfungen. Die OpenCCU bestimmt die Farbe.
 
 Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht erreichbar; das ist normal.
 
@@ -142,7 +143,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (alles aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (alles aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (nur Direktverknüpfung) und aus (nach etwa 1 s nachts beide Ringe 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.

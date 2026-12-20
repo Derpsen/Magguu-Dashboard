@@ -10,11 +10,6 @@
 # beim Halten, deshalb lösen lange Drücke nur auf press_long_start aus (einmal
 # pro Druck). Die Prüfung "from_state vorhanden und nicht unavailable" verhindert,
 # dass ein wiederhergestellter Zustand nach einem Neustart als Druck zählt.
-#
-# BSL-Leuchtringe (Kanal 8 oben, Kanal 12 unten): Farbe über hs_color (rot =
-# [0, 100]), Helligkeit in Prozent, effect "ON" = COLOR_BEHAVIOUR ON (CB=1),
-# transition = Rampe in Sekunden. Ein turn_on ohne Einschaltdauer schaltet
-# dauerhaft (entspricht DV=31/DU=2).
 
 input_boolean:
   # Kein `initial`: der Zustand übersteht Neustarts. Neu angelegt ist er aus.
@@ -23,14 +18,8 @@ input_boolean:
     icon: mdi:swap-horizontal-circle-outline
 
 automation:
-  # Bad-Leuchtringe als Sollzustand (ersetzt die CCU-Programme 1–4):
-  #   Hauptlicht an                 -> beide Ringe rot 100 % (jede Tageszeit)
-  #   Hauptlicht aus, Nacht         -> Nachtlicht: unten (ch12) rot 5 %, oben (ch8) aus
-  #   Hauptlicht aus, Tag           -> beide Ringe aus
-  # Nacht = sun.sun below_horizon (Sonnenuntergang bis -aufgang, kein Versatz).
-  # Die Direktverknüpfungen toggeln die Ringe beim Tastendruck; nach dem
-  # Ausschalten setzt HA nach 1 s den Sollzustand. Der Schalter versorgt auch die
-  # Hue-Lampe "Licht Bad"; dass sie bei Aus nicht erreichbar ist, ist normal.
+  # Nur Nachtlicht. Die Direktverknüpfungen bestimmen Farbe und normale Bedienung.
+  # Die am Schalter angeschlossene Hue-Lampe ist bei Aus nicht erreichbar.
   - alias: CCU-Ersatz Bad Leuchtringe
     id: magguu_ccu_bad_leuchtringe
     mode: restart
@@ -66,54 +55,35 @@ automation:
         then:
           - delay:
               seconds: 1
-      # Sollzustand aus den aktuellen Zuständen (nach der Wartezeit neu gelesen).
-      # Ist Schalter oder Sonne unbekannt, bleibt alles, wie es ist.
+      # Nach der Wartezeit erneut prüfen, auch beim manuellen Start der Aktionen.
+      - *ccu_ersatz_an
+      - condition: state
+        entity_id: switch.badezimmer_badezimmer_licht
+        state: "off"
+      - condition: state
+        entity_id: &bad_ringe
+          - light.badezimmer_badezimmer_licht_ch8
+          - light.badezimmer_badezimmer_licht_ch12
+        state: ["on", "off"]
       - choose:
           - conditions:
-              - condition: state
-                entity_id: switch.badezimmer_badezimmer_licht
-                state: "on"
-            sequence:
-              - action: light.turn_on
-                target:
-                  entity_id:
-                    - light.badezimmer_badezimmer_licht_ch8
-                    - light.badezimmer_badezimmer_licht_ch12
-                data:
-                  brightness_pct: 100
-                  hs_color: [0, 100]
-                  effect: "ON"
-          - conditions:
-              - &bad_hauptlicht_aus
-                condition: state
-                entity_id: switch.badezimmer_badezimmer_licht
-                state: "off"
               - condition: state
                 entity_id: sun.sun
                 state: below_horizon
             sequence:
-              - action: light.turn_off
-                target:
-                  entity_id: light.badezimmer_badezimmer_licht_ch8
               - action: light.turn_on
                 target:
-                  entity_id: light.badezimmer_badezimmer_licht_ch12
+                  entity_id: *bad_ringe
                 data:
                   brightness_pct: 5
-                  hs_color: [0, 100]
-                  effect: "ON"
-                  transition: 1
           - conditions:
-              - *bad_hauptlicht_aus
               - condition: state
                 entity_id: sun.sun
                 state: above_horizon
             sequence:
               - action: light.turn_off
                 target:
-                  entity_id:
-                    - light.badezimmer_badezimmer_licht_ch8
-                    - light.badezimmer_badezimmer_licht_ch12
+                  entity_id: *bad_ringe
 
   # 5. Kinderzimmer Licht:2 lang -> Rollade Behanghöhe 100 % (offen)
   - alias: CCU-Ersatz Kinderzimmer Rollade auf (Taste 2 lang)
