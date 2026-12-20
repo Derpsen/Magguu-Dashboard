@@ -13,6 +13,7 @@ Diese Liste ist die verbindliche Quelle für das Dashboard. Unbekannte Integrati
 ## Wetter
 
 - `weather.forecast_home`
+- `sun.sun` (Sonnenstand-Integration, in HA vorhanden laut Geräteaufnahme 2026-12-20; feste ID der Integration)
 
 ## Kalender
 

@@ -1,4 +1,4 @@
-"""CCU-Ersatz: die 11 OpenCCU-Programme als HA-Automationen (packages/magguu_ccu_ersatz.yaml)."""
+"""CCU-Ersatz: OpenCCU-Programme als HA-Automationen (packages/magguu_ccu_ersatz.yaml)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -33,12 +33,8 @@ BUTTONS = {
     "magguu_ccu_rollade_mitte_hoch": ("event.esszimmer_esszimmer_wandtaster_ch3", "press_short"),  # 10
     "magguu_ccu_rollade_mitte_runter": ("event.esszimmer_esszimmer_wandtaster_ch4", "press_short"),  # 11
 }
-BAD = {
-    "magguu_ccu_bad_hauptlicht_korrektur_ein",  # 1
-    "magguu_ccu_bad_nachtlicht_aus_sonnenaufgang",  # 2
-    "magguu_ccu_bad_nachtlicht_nach_ausschalten",  # 3
-    "magguu_ccu_bad_nachtlicht_start_sonnenuntergang",  # 4
-}
+BAD = {"magguu_ccu_bad_leuchtringe"}  # ersetzt die CCU-Programme 1-4 (Sollzustand)
+RINGS = (RING_TOP, RING_BOTTOM)
 EVENT_TYPES = ("press_short", "press_long_start", "press_long", "press_long_release")
 
 
@@ -49,11 +45,11 @@ def event_template(automation: dict) -> str:
 
 
 class StructureTest(unittest.TestCase):
-    def test_eleven_programs_with_unique_ids(self) -> None:
-        self.assertEqual(len(PACKAGE["automation"]), 11)
+    def test_automations_with_unique_ids(self) -> None:
+        self.assertEqual(len(PACKAGE["automation"]), 8)
         self.assertEqual(set(AUTOMATIONS), set(BUTTONS) | BAD)
         aliases = [a["alias"] for a in PACKAGE["automation"]]
-        self.assertEqual(len(set(aliases)), 11)
+        self.assertEqual(len(set(aliases)), 8)
         self.assertTrue(all(a.startswith("CCU-Ersatz ") for a in aliases))
 
     def test_every_automation_is_gated_by_the_helper_first(self) -> None:
@@ -91,47 +87,83 @@ class StructureTest(unittest.TestCase):
         self.assertNotIn("'press_long_release'", code)
 
 
+def _as_list(value) -> list:
+    return value if isinstance(value, list) else [value]
+
+
+def _ring_result(states: dict[str, str]) -> dict[str, tuple] | None:
+    """Simulate the choose block: which ring ends up how, or None (nothing done)."""
+    choose = BAD_RINGS["action"][-1]["choose"]
+    for branch in choose:
+        if all(states.get(c["entity_id"]) == c["state"] for c in branch["conditions"]):
+            result: dict[str, tuple] = {}
+            for step in branch["sequence"]:
+                data = step.get("data", {})
+                for entity in _as_list(step["target"]["entity_id"]):
+                    if step["action"] == "light.turn_off":
+                        result[entity] = ("aus",)
+                    else:
+                        result[entity] = ("an", data.get("brightness_pct"), tuple(data.get("hs_color", ())),
+                                          data.get("effect"))
+            return result
+    return None
+
+
+BAD_RINGS = AUTOMATIONS["magguu_ccu_bad_leuchtringe"]
+BRIGHT = ("an", 100, (0, 100), "ON")
+NIGHT = ("an", 5, (0, 100), "ON")
+OFF = ("aus",)
+
+
 class BadTest(unittest.TestCase):
-    def test_program_1_main_light_on_sets_bottom_ring_red_full(self) -> None:
-        automation = AUTOMATIONS["magguu_ccu_bad_hauptlicht_korrektur_ein"]
-        self.assertEqual(automation["trigger"], [
-            {"platform": "state", "entity_id": MAIN, "from": "off", "to": "on"},
-        ])
-        self.assertEqual(automation["action"], [{
-            "action": "light.turn_on",
-            "target": {"entity_id": RING_BOTTOM},
-            "data": {"brightness_pct": 100, "hs_color": RED, "effect": "ON"},
-        }])
+    def test_triggers_cover_switch_sun_start_and_helper(self) -> None:
+        self.assertEqual(BAD_RINGS["mode"], "restart")
+        triggers = {t["id"]: t for t in BAD_RINGS["trigger"]}
+        self.assertEqual(set(triggers), {"licht_an", "licht_aus", "sonne", "start", "ersatz_an"})
+        self.assertEqual(triggers["licht_an"]["entity_id"], MAIN)
+        self.assertEqual(triggers["licht_an"]["to"], "on")
+        self.assertEqual(triggers["licht_aus"]["entity_id"], MAIN)
+        self.assertEqual(triggers["licht_aus"]["to"], "off")
+        # `to` set: attribute-only changes of sun.sun (elevation, ...) do not fire.
+        self.assertEqual(triggers["sonne"], {"platform": "state", "entity_id": "sun.sun",
+                                              "to": ["above_horizon", "below_horizon"], "id": "sonne"})
+        self.assertEqual(triggers["start"], {"platform": "homeassistant", "event": "start", "id": "start"})
+        self.assertEqual(triggers["ersatz_an"]["entity_id"], "input_boolean.magguu_ccu_ersatz")
 
-    def test_program_2_sunrise_turns_top_ring_off_unless_main_light_on(self) -> None:
-        automation = AUTOMATIONS["magguu_ccu_bad_nachtlicht_aus_sonnenaufgang"]
-        self.assertEqual(automation["trigger"], [{"platform": "sun", "event": "sunrise"}])
-        self.assertIn({"condition": "state", "entity_id": MAIN, "state": "off"}, automation["condition"])
-        self.assertEqual(automation["action"], [
-            {"action": "light.turn_off", "target": {"entity_id": RING_TOP}},
-        ])
+    def test_waits_one_second_only_after_switching_off(self) -> None:
+        first = BAD_RINGS["action"][0]
+        self.assertEqual(first, {"if": [{"condition": "trigger", "id": "licht_aus"}],
+                                 "then": [{"delay": {"seconds": 1}}]})
+        self.assertIn("choose", BAD_RINGS["action"][1])
+        self.assertEqual(len(BAD_RINGS["action"]), 2)
 
-    def test_program_3_dims_after_one_second_if_main_light_stays_off(self) -> None:
-        automation = AUTOMATIONS["magguu_ccu_bad_nachtlicht_nach_ausschalten"]
-        self.assertEqual(automation["trigger"], [
-            {"platform": "state", "entity_id": MAIN, "from": "on", "to": "off"},
-        ])
-        self.assertEqual(automation["mode"], "restart")
-        delay, recheck, light = automation["action"]
-        self.assertEqual(delay, {"delay": {"seconds": 1}})
-        self.assertEqual(recheck, {"condition": "state", "entity_id": MAIN, "state": "off"})
-        self.assertEqual(light, {
-            "action": "light.turn_on",
-            "target": {"entity_id": RING_BOTTOM},
-            "data": {"brightness_pct": 5, "hs_color": RED, "effect": "ON", "transition": 1},
-        })
+    def test_desired_state_table(self) -> None:
+        cases = (
+            ("on", "above_horizon", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
+            ("on", "below_horizon", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
+            ("on", "unavailable", {RING_TOP: BRIGHT, RING_BOTTOM: BRIGHT}),
+            ("off", "below_horizon", {RING_TOP: OFF, RING_BOTTOM: NIGHT}),
+            ("off", "above_horizon", {RING_TOP: OFF, RING_BOTTOM: OFF}),
+            ("off", "unavailable", None),
+            ("unavailable", "below_horizon", None),
+            ("unknown", "above_horizon", None),
+        )
+        for main, sun, expected in cases:
+            self.assertEqual(_ring_result({MAIN: main, "sun.sun": sun}), expected, (main, sun))
 
-    def test_program_4_sunset_same_night_light_when_main_light_off(self) -> None:
-        automation = AUTOMATIONS["magguu_ccu_bad_nachtlicht_start_sonnenuntergang"]
-        self.assertEqual(automation["trigger"], [{"platform": "sun", "event": "sunset"}])
-        self.assertIn({"condition": "state", "entity_id": MAIN, "state": "off"}, automation["condition"])
-        night = AUTOMATIONS["magguu_ccu_bad_nachtlicht_nach_ausschalten"]["action"][-1]
-        self.assertEqual(automation["action"], [night])
+    def test_night_light_ramps_one_second(self) -> None:
+        night = BAD_RINGS["action"][-1]["choose"][1]["sequence"]
+        on = [step for step in night if step["action"] == "light.turn_on"]
+        self.assertEqual(on[0]["data"]["transition"], 1)
+
+    def test_only_the_two_rings_are_switched(self) -> None:
+        targets = {
+            entity
+            for branch in BAD_RINGS["action"][-1]["choose"]
+            for step in branch["sequence"]
+            for entity in _as_list(step["target"]["entity_id"])
+        }
+        self.assertEqual(targets, set(RINGS))
 
 
 class TargetTest(unittest.TestCase):

@@ -1,4 +1,4 @@
-# CCU-Ersatz: die 11 OpenCCU-Programme als Home-Assistant-Automationen.
+# CCU-Ersatz: OpenCCU-Programme als Home-Assistant-Automationen.
 # Direktverknüpfungen bleiben in der OpenCCU. Alles läuft nur, wenn
 # input_boolean.magguu_ccu_ersatz an ist (Standard aus), damit nichts doppelt
 # schaltet, solange die CCU-Programme noch aktiv sind. Umstellung und Test:
@@ -23,93 +23,97 @@ input_boolean:
     icon: mdi:swap-horizontal-circle-outline
 
 automation:
-  # 1. Bad – Hauptlicht Korrektur EIN (Badezimmer Licht:3 wechselt auf Ein)
-  #    CCU: Licht:12 sofort L=100, DV=31, DU=2, RTV=1, RTU=3 (10 ms), C=4 (rot), CB=1
-  - alias: CCU-Ersatz Bad Hauptlicht Korrektur EIN
-    id: magguu_ccu_bad_hauptlicht_korrektur_ein
-    mode: single
-    max_exceeded: silent
+  # Bad-Leuchtringe als Sollzustand (ersetzt die CCU-Programme 1–4):
+  #   Hauptlicht an                 -> beide Ringe rot 100 % (jede Tageszeit)
+  #   Hauptlicht aus, Nacht         -> Nachtlicht: unten (ch12) rot 5 %, oben (ch8) aus
+  #   Hauptlicht aus, Tag           -> beide Ringe aus
+  # Nacht = sun.sun below_horizon (Sonnenuntergang bis -aufgang, kein Versatz).
+  # Die Direktverknüpfungen toggeln die Ringe beim Tastendruck; nach dem
+  # Ausschalten setzt HA nach 1 s den Sollzustand. Der Schalter versorgt auch die
+  # Hue-Lampe "Licht Bad"; dass sie bei Aus nicht erreichbar ist, ist normal.
+  - alias: CCU-Ersatz Bad Leuchtringe
+    id: magguu_ccu_bad_leuchtringe
+    mode: restart
     trigger:
       - platform: state
         entity_id: switch.badezimmer_badezimmer_licht
-        from: "off"
         to: "on"
+        id: licht_an
+      - platform: state
+        entity_id: switch.badezimmer_badezimmer_licht
+        to: "off"
+        id: licht_aus
+      - platform: state
+        entity_id: sun.sun
+        to: [above_horizon, below_horizon]
+        id: sonne
+      - platform: homeassistant
+        event: start
+        id: start
+      - platform: state
+        entity_id: input_boolean.magguu_ccu_ersatz
+        to: "on"
+        id: ersatz_an
     condition:
       - &ccu_ersatz_an
         condition: state
         entity_id: input_boolean.magguu_ccu_ersatz
         state: "on"
     action:
-      - action: light.turn_on
-        target:
-          entity_id: light.badezimmer_badezimmer_licht_ch12
-        data:
-          brightness_pct: 100
-          hs_color: [0, 100]
-          effect: "ON"
-
-  # 2. Bad – Nachtlicht aus bei Sonnenaufgang (täglich tagsüber zu Zeitpunkten)
-  #    CCU: Licht:8 sofort L=0, DV=31, DU=2, RTV=3, RTU=3 (30 ms), C=0, CB=0
-  #    Zusatzprüfung laut Programmhinweis: nicht, wenn das Hauptlicht an ist.
-  - alias: CCU-Ersatz Bad Nachtlicht aus bei Sonnenaufgang
-    id: magguu_ccu_bad_nachtlicht_aus_sonnenaufgang
-    mode: single
-    max_exceeded: silent
-    trigger:
-      - platform: sun
-        event: sunrise
-    condition:
-      - *ccu_ersatz_an
-      - &bad_hauptlicht_aus
-        condition: state
-        entity_id: switch.badezimmer_badezimmer_licht
-        state: "off"
-    action:
-      - action: light.turn_off
-        target:
-          entity_id: light.badezimmer_badezimmer_licht_ch8
-
-  # 3. Bad – Nachtlicht nach Ausschalten (Licht:3 wechselt auf Aus)
-  #    CCU: nach 1 s Licht:12 L=5, DV=31, DU=2, RTV=1, RTU=0 (1 s), C=4 (rot), CB=1
-  - alias: CCU-Ersatz Bad Nachtlicht nach Ausschalten
-    id: magguu_ccu_bad_nachtlicht_nach_ausschalten
-    mode: restart
-    trigger:
-      - platform: state
-        entity_id: switch.badezimmer_badezimmer_licht
-        from: "on"
-        to: "off"
-    condition:
-      - *ccu_ersatz_an
-    action:
-      - delay:
-          seconds: 1
-      # Wurde das Hauptlicht in dieser Sekunde wieder eingeschaltet, nichts tun.
-      - *bad_hauptlicht_aus
-      - &bad_nachtlicht_an
-        action: light.turn_on
-        target:
-          entity_id: light.badezimmer_badezimmer_licht_ch12
-        data:
-          brightness_pct: 5
-          hs_color: [0, 100]
-          effect: "ON"
-          transition: 1
-
-  # 4. Bad – Nachtlicht Start bei Sonnenuntergang (täglich nachts zu Zeitpunkten)
-  #    CCU: Licht:12 sofort L=5 (Rest wie 3). Nur, wenn das Hauptlicht aus ist.
-  - alias: CCU-Ersatz Bad Nachtlicht Start bei Sonnenuntergang
-    id: magguu_ccu_bad_nachtlicht_start_sonnenuntergang
-    mode: single
-    max_exceeded: silent
-    trigger:
-      - platform: sun
-        event: sunset
-    condition:
-      - *ccu_ersatz_an
-      - *bad_hauptlicht_aus
-    action:
-      - *bad_nachtlicht_an
+      - if:
+          - condition: trigger
+            id: licht_aus
+        then:
+          - delay:
+              seconds: 1
+      # Sollzustand aus den aktuellen Zuständen (nach der Wartezeit neu gelesen).
+      # Ist Schalter oder Sonne unbekannt, bleibt alles, wie es ist.
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: switch.badezimmer_badezimmer_licht
+                state: "on"
+            sequence:
+              - action: light.turn_on
+                target:
+                  entity_id:
+                    - light.badezimmer_badezimmer_licht_ch8
+                    - light.badezimmer_badezimmer_licht_ch12
+                data:
+                  brightness_pct: 100
+                  hs_color: [0, 100]
+                  effect: "ON"
+          - conditions:
+              - &bad_hauptlicht_aus
+                condition: state
+                entity_id: switch.badezimmer_badezimmer_licht
+                state: "off"
+              - condition: state
+                entity_id: sun.sun
+                state: below_horizon
+            sequence:
+              - action: light.turn_off
+                target:
+                  entity_id: light.badezimmer_badezimmer_licht_ch8
+              - action: light.turn_on
+                target:
+                  entity_id: light.badezimmer_badezimmer_licht_ch12
+                data:
+                  brightness_pct: 5
+                  hs_color: [0, 100]
+                  effect: "ON"
+                  transition: 1
+          - conditions:
+              - *bad_hauptlicht_aus
+              - condition: state
+                entity_id: sun.sun
+                state: above_horizon
+            sequence:
+              - action: light.turn_off
+                target:
+                  entity_id:
+                    - light.badezimmer_badezimmer_licht_ch8
+                    - light.badezimmer_badezimmer_licht_ch12
 
   # 5. Kinderzimmer Licht:2 lang -> Rollade Behanghöhe 100 % (offen)
   - alias: CCU-Ersatz Kinderzimmer Rollade auf (Taste 2 lang)

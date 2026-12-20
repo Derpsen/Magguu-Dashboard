@@ -105,14 +105,21 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 
 ## CCU-Programme in Home Assistant
 
-`packages/magguu_ccu_ersatz.yaml` bildet die 11 OpenCCU-Programme als Automationen nach (Alias beginnt mit „CCU-Ersatz“). Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
+`packages/magguu_ccu_ersatz.yaml` ersetzt die 11 OpenCCU-Programme durch 8 Automationen (Alias beginnt mit „CCU-Ersatz“). Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
+
+**Bad-Leuchtringe** (ersetzt die CCU-Programme 1–4, eine Automation mit Sollzustand). Sie läuft bei Bad-Licht an/aus (`switch.badezimmer_badezimmer_licht`), Sonnenauf- und -untergang (`sun.sun`), HA-Start und beim Einschalten von **CCU-Programme**. Nach dem Ausschalten wartet sie 1 s, weil die Direktverknüpfungen die Ringe beim Tastendruck umschalten.
+
+| Bad-Licht | Sonne | Ring oben (Kanal 8) | Ring unten (Kanal 12) |
+|---|---|---|---|
+| an | egal | rot 100 % | rot 100 % |
+| aus | unter dem Horizont | aus | rot 5 % (Rampe 1 s) |
+| aus | über dem Horizont | aus | aus |
+| nicht erreichbar oder unbekannt | egal | unverändert | unverändert |
+
+Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht erreichbar; das ist normal.
 
 | Nr. | Auslöser | Aktion |
 |---|---|---|
-| 1 | Bad-Licht (`switch.badezimmer_badezimmer_licht`) wechselt auf Ein | Unterer Leuchtring (Kanal 12) rot, 100 % |
-| 2 | Sonnenaufgang, nur wenn Bad-Licht aus | Oberer Leuchtring (Kanal 8) aus |
-| 3 | Bad-Licht wechselt auf Aus, nach 1 s noch aus | Unterer Leuchtring rot, 5 %, Rampe 1 s |
-| 4 | Sonnenuntergang, nur wenn Bad-Licht aus | wie 3 |
 | 5 | Kinderzimmer Taste 2 lang | Kinderzimmer-Rollladen auf 100 % (offen) |
 | 6 | Kinderzimmer Taste 1 lang | Kinderzimmer-Rollladen auf 0 % (zu) |
 | 7 | Esszimmer-Wandtaster T1 kurz | Esszimmer-Licht aus |
@@ -127,7 +134,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T1–T4 kurz und T2 lang, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (Ring unten rot hell) und aus (nach etwa 1 s Ring unten rot 5 %). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T1–T4 kurz und T2 lang, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.

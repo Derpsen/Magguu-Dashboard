@@ -4,7 +4,8 @@
 
 ### Added
 
-- CCU-Programme in Home Assistant: neues Paket `packages/magguu_ccu_ersatz.yaml` mit 11 Automationen für die bisherigen OpenCCU-Programme (Bad-Nachtlicht am Leuchtring, Kinderzimmer-Rollladen, Esszimmer-Wandtaster). Alle hinter `input_boolean.magguu_ccu_ersatz` (Standard aus), damit nichts doppelt schaltet. Karte **CCU-Programme** auf der System-Seite. Der Installer kopiert und sichert das Paket. Tasten-IDs in `docs/entities.md`. Anleitung im README. Test `tests/test_ccu_ersatz.py`, `tests/test-install.sh`. Nicht im echten Home Assistant geprüft.
+- CCU-Programme in Home Assistant: neues Paket `packages/magguu_ccu_ersatz.yaml` mit Automationen für die bisherigen 11 OpenCCU-Programme (Bad-Nachtlicht am Leuchtring, Kinderzimmer-Rollladen, Esszimmer-Wandtaster). Alle hinter `input_boolean.magguu_ccu_ersatz` (Standard aus), damit nichts doppelt schaltet. Karte **CCU-Programme** auf der System-Seite. Der Installer kopiert und sichert das Paket. Tasten-IDs in `docs/entities.md`. Anleitung im README. Test `tests/test_ccu_ersatz.py`, `tests/test-install.sh`. Nicht im echten Home Assistant geprüft.
+- Bad-Leuchtringe als eine Automation mit Sollzustand statt der CCU-Programme 1–4: Bad-Licht an → beide Ringe rot 100 %; aus und Nacht (`sun.sun` unter dem Horizont) → unten rot 5 %, oben aus; aus und Tag → beide aus. Läuft bei Schalter, Sonne, HA-Start und Einschalten des CCU-Ersatz-Schalters; nach dem Ausschalten 1 s Wartezeit. Behebt, dass das alte Programm 2 morgens den falschen Ring ausschaltete. `sun.sun` in `docs/entities.md`. Test `tests/test_ccu_ersatz.py` (Sollzustandstabelle).
 - Version `6.11.0-dev`. Über **Dashboard aktualisieren** erst nach einem neuen Release (Update-Pin `v6.10.4`).
 
 ## Unreleased – CI
