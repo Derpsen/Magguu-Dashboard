@@ -23,9 +23,9 @@
 set -eu
 
 CONFIG_DIR=/config
-RELEASE_TAG=v6.14.0
-ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/v6.14.0/magguu-dashboard-6.14.0.tar.gz
-ARCHIVE_SHA256=7e1f9d8056c1388152280c7cb2880dc21f4c321757342bc432da431b34946cde
+RELEASE_TAG=v6.14.1
+ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/v6.14.1/magguu-dashboard-6.14.1.tar.gz
+ARCHIVE_SHA256=d1b216fd2080866e45bbec1c06c0ce50fa59b1941cc5e2d69d7d438d4a351bba
 LATEST_URL=https://api.github.com/repos/Derpsen/Magguu-Dashboard/releases/latest
 UPDATER_ASSET=magguu-dashboard-update.sh
 CURL_PROTO='=https'
