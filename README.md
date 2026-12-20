@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.0 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.1 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -88,7 +88,13 @@ Neues Release (nur von grünem `main`):
 1. `git tag -a vX.Y.Z <sha> -m "Magguu-Dashboard X.Y.Z"`, `git push origin vX.Y.Z`
 2. `gh release create vX.Y.Z --target <volle sha> --title X.Y.Z` (die volle SHA ist nötig, der Update-Hinweis liest `target_commitish`)
 3. `sh tools/release-pin.sh vX.Y.Z` baut `magguu-dashboard-X.Y.Z.tar.gz` per `git archive`, lädt es einmalig als Asset hoch (ein vorhandenes Asset wird nie ersetzt) und schreibt URL und Prüfsumme in `update-ha.sh`. Committen, CI grün abwarten.
-4. Das neue `update-ha.sh` nach `/config/magguu-dashboard-update.sh` bringen: im Klon `sh install.sh` bzw. `sh update.sh`, sonst die Datei aus `main` einmal dorthin kopieren. Danach **Dashboard aktualisieren**.
+4. Das neue `update-ha.sh` nach `/config/magguu-dashboard-update.sh` bringen. Ein Klick auf **Dashboard aktualisieren** reicht dafür nicht: der installierte Updater lädt sein eigenes (altes) Release und stellt sich danach selbst wieder her. Auf Home Assistant OS im Terminal-Add-on, mit der vollen SHA des Pin-Commits aus Schritt 3 und der SHA-256 von dessen `update-ha.sh` (`sha256sum update-ha.sh`):
+
+   ```sh
+   wget -O /tmp/magguu-update.sh https://raw.githubusercontent.com/Derpsen/Magguu-Dashboard/<pin-sha>/update-ha.sh && echo "<sha256>  /tmp/magguu-update.sh" | sha256sum -c - && cp /tmp/magguu-update.sh /config/magguu-dashboard-update.sh
+   ```
+
+   Im Klon geht es auch mit `sh install.sh` bzw. `sh update.sh`. Danach **Dashboard aktualisieren** und Home Assistant neu starten.
 
 `sh tools/release-pin.sh --check vX.Y.Z` vergleicht das hochgeladene Asset mit dem Pin.
 
@@ -127,8 +133,8 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 | 9 | Wandtaster T2 lang | Hue Wohnzimmer und Esszimmer 50 % |
 
 Hue Wohnzimmer und Esszimmer sind die Raumgruppen der Hue-Bridge (`light.wohnzimmer_wohnzimmer`, `light.esszimmer_esszimmer`); sie schalten alle Hue-Lampen des Raums.
-| 10 | Wandtaster T3 kurz | Rollladen Mitte: fährt er, Stopp, sonst hoch |
-| 11 | Wandtaster T4 kurz | Rollladen Mitte: fährt er, Stopp, sonst runter |
+| 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle hoch |
+| 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle runter |
 
 Lange Drücke lösen auf `press_long_start` aus, einmal pro Druck. Die Fernbedienung (RC8) und die Bad-Tasten sind nicht belegt.
 
@@ -136,7 +142,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (alles aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (alles aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.

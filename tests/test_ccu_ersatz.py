@@ -20,7 +20,12 @@ GATE = {"condition": "state", "entity_id": "input_boolean.magguu_ccu_ersatz", "s
 MAIN = "switch.badezimmer_badezimmer_licht"
 RING_TOP = "light.badezimmer_badezimmer_licht_ch8"
 RING_BOTTOM = "light.badezimmer_badezimmer_licht_ch12"
-MIDDLE = "cover.wohnzimmer_wohnzimmer_rollade_mitte"
+COVERS = [
+    "cover.kuche_kuche_rollade",
+    "cover.wohnzimmer_wohnzimmer_rollade_links",
+    "cover.wohnzimmer_wohnzimmer_rollade_mitte",
+    "cover.wohnzimmer_wohnzimmer_rollade_rechts",
+]
 HUE_ROOMS = ["light.wohnzimmer_wohnzimmer", "light.esszimmer_esszimmer"]
 RED = [0, 100]
 
@@ -208,18 +213,36 @@ class TargetTest(unittest.TestCase):
                      "light.computerbereich", "light.esszimmer_signe_gradient"):
             self.assertNotIn(lamp, text)
 
-    def test_middle_cover_stops_while_moving(self) -> None:
+    def test_four_covers_stop_together_if_any_moves(self) -> None:
         for automation_id, otherwise in (
             ("magguu_ccu_rollade_mitte_hoch", "cover.open_cover"),
             ("magguu_ccu_rollade_mitte_runter", "cover.close_cover"),
         ):
             step = self.single_action(automation_id)
-            self.assertEqual(step["if"], [
-                {"condition": "state", "entity_id": MIDDLE, "state": ["opening", "closing"]},
-            ])
-            self.assertEqual(step["then"], [{"action": "cover.stop_cover", "target": {"entity_id": MIDDLE}}])
-            self.assertEqual(step["else"], [{"action": otherwise, "target": {"entity_id": MIDDLE}}])
+            self.assertEqual(step["if"], [{
+                "condition": "state", "entity_id": COVERS, "match": "any", "state": ["opening", "closing"],
+            }])
+            self.assertEqual(step["then"], [{"action": "cover.stop_cover", "target": {"entity_id": COVERS}}])
+            self.assertEqual(step["else"], [{"action": otherwise, "target": {"entity_id": COVERS}}])
 
+    def test_any_moving_cover_means_stop(self) -> None:
+        """match: any = OR over the four covers (simulated like HA's state condition)."""
+        cond = self.single_action("magguu_ccu_rollade_mitte_hoch")["if"][0]
+
+        def moving(states: dict[str, str]) -> bool:
+            hits = [states[e] in cond["state"] for e in cond["entity_id"]]
+            return any(hits) if cond["match"] == "any" else all(hits)
+
+        idle = dict.fromkeys(COVERS, "open")
+        self.assertFalse(moving(idle))
+        for cover in COVERS:
+            for state in ("opening", "closing"):
+                self.assertTrue(moving({**idle, cover: state}), (cover, state))
+
+    def test_covers_are_documented(self) -> None:
+        documented = (ROOT / "docs" / "entities.md").read_text(encoding="utf-8")
+        for cover in COVERS:
+            self.assertIn(f"`{cover}`", documented)
 
 class _State:
     def __init__(self, state: str, event_type: str | None = None) -> None:

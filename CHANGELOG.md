@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.11.1 – 2026-12-20
+
+### Changed
+
+- Esszimmer-Wandtaster T3/T4 kurz steuern vier Rollläden gemeinsam: `cover.kuche_kuche_rollade` und `cover.wohnzimmer_wohnzimmer_rollade_links`, `_mitte`, `_rechts` (bisher nur Mitte). Fährt mindestens einer, stoppen alle vier; sonst alle hoch (T3) bzw. runter (T4). Automations-IDs unverändert. Test `tests/test_ccu_ersatz.py`.
+- README „Release-Pin“: Der Updater in `/config` muss für einen neuen Pin ersetzt werden (wget-Zeile mit Pin-Commit und SHA-256); ein Klick auf **Dashboard aktualisieren** installiert nur das bisher gepinnte Release.
+- Version `6.11.1`.
+
 ## 6.11.0 – 2026-12-20
 
 Release `v6.11.0`. Erstes Release, das **Dashboard aktualisieren** über den Update-Pin bekommt.

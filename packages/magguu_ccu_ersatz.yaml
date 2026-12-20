@@ -230,8 +230,12 @@ automation:
         data:
           brightness_pct: 50
 
-  # 10. Esszimmer Wandtaster T3 kurz -> Rollade Mitte hoch; fährt sie, Stopp
-  - alias: CCU-Ersatz Rollade Mitte hoch/Stopp (Wandtaster T3 kurz)
+  # 10./11. Esszimmer Wandtaster T3/T4 kurz -> vier Rollläden gemeinsam:
+  #    Küche und Wohnzimmer links, Mitte, rechts (Marco: alle am Taster).
+  #    Fährt mindestens einer, stoppen alle vier; sonst alle hoch bzw. runter.
+  #    IDs bleiben (magguu_ccu_rollade_mitte_*), damit HA keine verwaisten
+  #    Automationen behält.
+  - alias: CCU-Ersatz Rollläden Küche/Wohnzimmer hoch/Stopp (Wandtaster T3 kurz)
     id: magguu_ccu_rollade_mitte_hoch
     mode: single
     max_exceeded: silent
@@ -244,22 +248,26 @@ automation:
       - *taste_kurz
     action:
       - if:
-          - &rollade_mitte_faehrt
+          - &rolllaeden_einer_faehrt
             condition: state
-            entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+            entity_id: &rolllaeden_taster
+              - cover.kuche_kuche_rollade
+              - cover.wohnzimmer_wohnzimmer_rollade_links
+              - cover.wohnzimmer_wohnzimmer_rollade_mitte
+              - cover.wohnzimmer_wohnzimmer_rollade_rechts
+            match: any
             state: [opening, closing]
         then:
-          - &rollade_mitte_stopp
+          - &rolllaeden_stopp
             action: cover.stop_cover
             target:
-              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+              entity_id: *rolllaeden_taster
         else:
           - action: cover.open_cover
             target:
-              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+              entity_id: *rolllaeden_taster
 
-  # 11. Esszimmer Wandtaster T4 kurz -> Rollade Mitte runter; fährt sie, Stopp
-  - alias: CCU-Ersatz Rollade Mitte runter/Stopp (Wandtaster T4 kurz)
+  - alias: CCU-Ersatz Rollläden Küche/Wohnzimmer runter/Stopp (Wandtaster T4 kurz)
     id: magguu_ccu_rollade_mitte_runter
     mode: single
     max_exceeded: silent
@@ -272,10 +280,10 @@ automation:
       - *taste_kurz
     action:
       - if:
-          - *rollade_mitte_faehrt
+          - *rolllaeden_einer_faehrt
         then:
-          - *rollade_mitte_stopp
+          - *rolllaeden_stopp
         else:
           - action: cover.close_cover
             target:
-              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+              entity_id: *rolllaeden_taster
