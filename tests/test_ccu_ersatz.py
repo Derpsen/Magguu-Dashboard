@@ -211,8 +211,8 @@ class TargetTest(unittest.TestCase):
 
     def test_four_covers_stop_together_if_any_moves(self) -> None:
         for automation_id, otherwise in (
-            ("magguu_ccu_rollade_mitte_hoch", "cover.open_cover"),
-            ("magguu_ccu_rollade_mitte_runter", "cover.close_cover"),
+            ("magguu_ccu_rollade_mitte_hoch", "cover.close_cover"),  # T3
+            ("magguu_ccu_rollade_mitte_runter", "cover.open_cover"),  # T4
         ):
             step = self.single_action(automation_id)
             self.assertEqual(step["if"], [{

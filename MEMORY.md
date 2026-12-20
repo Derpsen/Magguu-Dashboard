@@ -13,7 +13,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Routinen
 
-- `sensor.magguu_routinen` löst die acht Automationen über `attributes.id` auf. Nur T3/T4 haben belegte Bestandsnamen als Fallback. Ein Skript im Zustand off ist bereit, nicht deaktiviert. `last_triggered` ist kein Erfolg. `sensor.magguu_routinen_verlauf` sammelt nur Startzeit und Entitätsverweis für zwölf Starts; Wiederherstellung in HA live ungeprüft.
+- `sensor.magguu_routinen` löst die acht Automationen über `attributes.id` auf. Nur T3/T4 haben belegte Bestandsnamen als Fallback. T3 (ch3) schließt die vier Rollläden, T4 (ch4) öffnet sie (6.14.2); die Automations-Aliase heißen weiter „hoch“ bzw. „runter“. Ein Skript im Zustand off ist bereit, nicht deaktiviert. `last_triggered` ist kein Erfolg. `sensor.magguu_routinen_verlauf` sammelt nur Startzeit und Entitätsverweis für zwölf Starts; Wiederherstellung in HA live ungeprüft.
 
 ## Verhalten, das weiter gilt
 

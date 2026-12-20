@@ -138,8 +138,8 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 | 7 | Esszimmer-Wandtaster T1 kurz | Hue Wohnzimmer und Esszimmer aus, Esszimmer-Licht (Homematic) aus |
 | 8 | Wandtaster T2 kurz | Hue Wohnzimmer und Esszimmer an, 100 % |
 | 9 | Wandtaster T2 lang | Hue Wohnzimmer und Esszimmer 50 % |
-| 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle hoch |
-| 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle runter |
+| 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle zu |
+| 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle auf |
 
 Die beiden Hue-Ziele sind `light.wohnzimmer_wohnzimmer` und `light.esszimmer_esszimmer`.
 

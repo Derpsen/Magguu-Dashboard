@@ -173,7 +173,7 @@ class RoutineTests(unittest.TestCase):
         self.s.put("script.magguu_gute_nacht", "off", last_triggered="2026-03-30T23:00:00+02:00")
         self.s.put(GATE, "off")
         out = self.timeline()
-        order = [out.index(x) for x in ("Heute", "Vier Rollläden hoch", "Gestern", "Vier Rollläden runter", "Älter", "Gute Nacht", "Noch nie gestartet")]
+        order = [out.index(x) for x in ("Heute", "Vier Rollläden runter", "Gestern", "Vier Rollläden hoch", "Älter", "Gute Nacht", "Noch nie gestartet")]
         self.assertEqual(order, sorted(order))
         self.assertIn("vor 12 Min", out)
         self.assertIn("22:20", out)
@@ -198,7 +198,7 @@ class RoutineTests(unittest.TestCase):
             {"ts": timestamp("2026-04-04T09:30:00+02:00"), "entity": "automation.<b>weg"},
         ])
         hist = self.timeline({"source": "history"})
-        self.assertLess(hist.index("Zuordnung fehlt"), hist.index("Vier Rollläden hoch"))
+        self.assertLess(hist.index("Zuordnung fehlt"), hist.index("Vier Rollläden runter"))
         self.assertNotIn("<b>", hist)
         self.assertIn("rt-chip", hist)  # gleiches Zeilenlayout wie „Letzter Start“ (6.14.0)
         self.assertIn("nicht verfügbar", run_js(TEMPLATES["routine_timeline_v1"]["custom_fields"]["list"], {}, {}, 0))

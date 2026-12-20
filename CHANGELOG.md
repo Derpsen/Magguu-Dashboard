@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.14.2 – 2026-12-20
+
+### Fixed
+
+- Wandtaster Esszimmer: T3 kurz schließt die vier Rollläden (Küche und Wohnzimmer links, Mitte, rechts), T4 kurz öffnet sie. Fährt einer, stoppen weiter alle vier. Automations-IDs und Aliase unverändert.
+
 ## 6.14.1 – 2026-12-20
 
 ### Changed
