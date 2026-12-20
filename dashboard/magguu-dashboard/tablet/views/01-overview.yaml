@@ -41,25 +41,31 @@
         - type: heading
           heading: Direkte Steuerung – alle Räume auf der Raumseite
           heading_style: subtitle
-        - !include ../../shared/cards/room-wohnzimmer.yaml
-        - !include ../../shared/cards/room-esszimmer.yaml
-        - !include ../../shared/cards/room-kueche.yaml
-        - type: custom:mushroom-template-card
+        - type: grid
           grid_options: { columns: full, rows: auto }
-          primary: Alle Räume öffnen
-          secondary: Wohnzimmer, Küche, Bad, Schlaf- und Kinderzimmer
-          icon: mdi:floor-plan
-          icon_color: purple
-          tap_action:
-            action: navigate
-            navigation_path: /magguu-tablet/raeume
-          card_mod:
-            style: |
-              ha-card {
-                border-radius: 20px;
-                background: var(--mag-surface-soft, rgba(255,255,255,.035));
-                border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-              }
+          columns: 2
+          square: false
+          cards:
+            - !include ../../shared/cards/room-wohnzimmer.yaml
+            - !include ../../shared/cards/room-esszimmer.yaml
+            - !include ../../shared/cards/room-kueche.yaml
+            - type: custom:mushroom-template-card
+              grid_options: { columns: full, rows: auto }
+              primary: Alle Räume öffnen
+              secondary: Wohnzimmer, Küche, Bad, Schlaf- und Kinderzimmer
+              icon: mdi:floor-plan
+              icon_color: purple
+              tap_action:
+                action: navigate
+                navigation_path: /magguu-tablet/raeume
+              card_mod:
+                style: |
+                  ha-card {
+                    height: 100%;
+                    border-radius: 20px;
+                    background: var(--mag-surface-soft, rgba(255,255,255,.035));
+                    border: 1px solid var(--mag-border, rgba(255,255,255,.06));
+                  }
 
     - type: grid
       cards:

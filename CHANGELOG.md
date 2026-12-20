@@ -2,6 +2,9 @@
 
 ## 6.13.0-dev
 
+- Startseite kürzer: Raumkarten ohne Deko-Symbol und Leerfläche, kompaktere Kalender- und Schnellzugriffskacheln, Sicherheit im Normalfall als eine Zeile („Kein Alarm · alles zu“).
+- Tablet: Wohnbereiche im Zweierraster, mehr Abstand über der schwebenden Navigation.
+
 - Deutsche Zahlen überall mit Komma (Startseite, System, Sicherheit), Funkwerte als „Funkauslastung“ und „Funkstörung“, Ladezustand auf Deutsch.
 - Kalender: leere Einträge zeigen „Kein Eintrag“ nur einmal.
 - Dienste ohne optionales Paket: eine Hinweiskarte statt vier leerer Statuskarten. Energie: ein Hinweis statt zweier Platzhalter.

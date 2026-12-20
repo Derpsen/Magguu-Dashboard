@@ -8,7 +8,8 @@ cards:
   - type: custom:mushroom-template-card
     entity: sensor.magguu_sicherheitsstatus
     primary: Sicherheit
-    secondary: "{{ state_attr(entity, 'summary') }}"
+    secondary: >-
+      {{ 'Kein Alarm · alles zu' if states(entity) == 'sicher' else state_attr(entity, 'summary') }}
     multiline_secondary: true
     icon: "{{ state_attr(entity, 'icon') or 'mdi:shield-home-outline' }}"
     icon_color: >-
@@ -21,7 +22,7 @@ cards:
     card_mod: &shortcut_card
       style: |
         ha-card {
-          min-height: 92px;
+          min-height: 76px;
           border-radius: var(--mag-radius-card, 24px);
           background: var(--mag-surface, rgba(24,25,39,.94));
           border: 1px solid var(--mag-border, rgba(255,255,255,.06));

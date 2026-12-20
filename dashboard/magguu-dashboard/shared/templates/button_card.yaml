@@ -314,7 +314,7 @@ room_visual_v5:
       ]]]
   hold_action:
     action: none
-  show_icon: true
+  show_icon: false
   size: 82px
   label: |
     [[[
@@ -352,14 +352,10 @@ room_visual_v5:
         else if(variables?.opening_entity) a.push('Fensterstatus fehlt');
         return a.join(' · ');
       ]]]
-    orb: |
-      [[[
-        return `<div class="room-orb"></div>`;
-      ]]]
   styles:
     card:
-      - min-height: 158px
-      - padding: 18px
+      - min-height: 112px
+      - padding: 16px 18px
       - border-radius: var(--mag-radius-card, 24px) var(--mag-radius-card, 24px) 0 0
       - border-bottom: none
       - background: |
@@ -377,9 +373,9 @@ room_visual_v5:
             return c>0?`inset 0 0 0 1px color-mix(in srgb, ${variables?.accent||'#9b8cff'} var(--mag-room-accent-strength, 100%), var(--mag-room-accent-ink, #171826)), 0 0 18px color-mix(in srgb, ${variables?.accent||'#9b8cff'} 24%, transparent)`:'none';
           ]]]
     grid:
-      - grid-template-areas: '"n climate" "l climate" "meta meta" "i ." "orb orb"'
+      - grid-template-areas: '"n climate" "l climate" "meta meta"'
       - grid-template-columns: minmax(0, 1fr) min-content
-      - grid-template-rows: min-content min-content 1fr min-content 0px
+      - grid-template-rows: min-content min-content 1fr
     name:
       - justify-self: start
       - font-size: 23px
@@ -388,19 +384,6 @@ room_visual_v5:
       - justify-self: start
       - font-size: 12px
       - padding-top: 3px
-    img_cell:
-      - justify-self: start
-      - align-self: end
-      - width: 108px
-      - height: 66px
-      - margin-left: -16px
-      - margin-bottom: -18px
-      - border-radius: 0 100% 0 0
-      - background: var(--mag-surface-soft, rgba(255,255,255,.035))
-      - z-index: 2
-    icon:
-      - width: 52px
-      - color: rgba(210,211,232,.35)
     custom_fields:
       climate:
         - justify-self: end
@@ -412,18 +395,6 @@ room_visual_v5:
         - padding-top: 9px
         - font-size: 12px
         - color: var(--secondary-text-color)
-      orb:
-        - position: absolute
-        - right: -30px
-        - bottom: -58px
-        - width: 138px
-        - height: 138px
-        - border-radius: 50%
-        - background: |
-            [[[
-              return `color-mix(in srgb, ${variables?.accent||'#9b8cff'} 7%, transparent)`;
-            ]]]
-        - pointer-events: none
   extra_styles: |
     .room-climate-pill {
       display: grid;
@@ -565,8 +536,8 @@ quick_v5:
   label: '[[[ return variables?.sub || ""; ]]]'
   styles:
     card:
-      - min-height: 86px
-      - padding: 13px
+      - min-height: 72px
+      - padding: 11px 13px
     grid:
       - grid-template-areas: '"i n" "i l"'
       - grid-template-columns: 44px minmax(0, 1fr)
@@ -623,7 +594,7 @@ next_event_v5:
       ]]]
   styles:
     card:
-      - min-height: 104px
+      - min-height: 84px
     grid:
       - grid-template-areas: '"i n" "i event" "i l"'
       - grid-template-columns: 46px minmax(0, 1fr)

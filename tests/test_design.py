@@ -192,3 +192,36 @@ class PlaceholderTests(unittest.TestCase):
         for gone in ("noch nicht verifiziert", "Geplanter Ausbau", "Keine Werte erfinden"):
             self.assertNotIn(gone, text)
         self.assertEqual(text.count("Noch keine Messquellen"), 1)
+
+
+class HomeLayoutTests(unittest.TestCase):
+    def setUp(self):
+        self.tpl = load_resolved(SHARED / "templates/button_card.yaml", ROOT)
+
+    def min_height(self, name):
+        card = self.tpl[name]["styles"]["card"]
+        return int(next(v["min-height"] for v in card if "min-height" in v).rstrip("px"))
+
+    def test_cards_are_compact(self):
+        self.assertLessEqual(self.min_height("room_visual_v5"), 120)
+        self.assertLessEqual(self.min_height("next_event_v5"), 88)
+        self.assertLessEqual(self.min_height("quick_v5"), 74)
+        self.assertNotIn("orb", str(self.tpl["room_visual_v5"]["styles"]))
+        self.assertFalse(self.tpl["room_visual_v5"]["show_icon"])
+
+    def test_security_shortcut_is_one_short_line_when_safe(self):
+        card = load_resolved(SHARED / "cards/status-shortcuts.yaml", ROOT)["cards"][0]
+        env = jinja2.Environment()
+        env.globals.update(states=lambda e: "sicher", state_attr=lambda e, k: "Keine Alarmmeldung und alle überwachten Öffnungen geschlossen")
+        out = env.from_string(card["secondary"]).render(entity=card["entity"]).strip()
+        self.assertLessEqual(len(out), 24, out)
+
+    def test_tablet_uses_the_width_and_keeps_room_below_the_navbar(self):
+        nav = load_resolved(SHARED / "navbar.yaml", ROOT)
+        self.assertGreaterEqual(nav["layout"]["auto_padding"]["desktop_px"], 136)
+        overview = load_resolved(ROOT / "dashboard/magguu-dashboard/tablet/views/01-overview.yaml", ROOT)[0]
+        grids = [c for s in overview["sections"] for c in s["cards"] if c.get("type") == "grid"]
+        rooms = [g for g in grids if "room_visual_v5" in str(g)]
+        self.assertEqual(len(rooms), 1)
+        self.assertEqual(rooms[0]["columns"], 2)
+        self.assertEqual(len(rooms[0]["cards"]), 4)
