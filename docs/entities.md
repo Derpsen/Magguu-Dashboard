@@ -166,7 +166,15 @@ Die übrigen lokalen Aktortasten (BSM, BROLL) liefern ebenfalls Ereignisse; ihre
 - `update.mushroom_update`
 - `update.openccu_system_update`
 
+## Routinen: belegte Bestandsnamen (Fallback, kein Zwang zur Umbenennung)
+
+- `automation.ccu_ersatz_rollade_mitte_hoch_stopp_wandtaster_t3_kurz`
+- `automation.ccu_ersatz_rollade_mitte_runter_stopp_wandtaster_t4_kurz`
+
 ## Durch dieses Repository erzeugt
+
+- `sensor.magguu_routinen_verlauf` (bis zu zwölf reale Start-Ereignisse, Attribut `starts`)
+- `sensor.magguu_routinen` (Status der CCU-Freigabe, Attribut `eintraege` aus YAML-ID und Skript-IDs)
 
 - `shell_command.magguu_dashboard_update`
 - `input_text.magguu_dashboard_update_status`

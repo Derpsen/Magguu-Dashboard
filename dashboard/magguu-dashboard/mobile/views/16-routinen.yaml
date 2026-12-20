@@ -1,0 +1,7 @@
+- title: Routinen
+  path: routinen
+  icon: mdi:timeline-clock-outline
+  theme: Magguu Midnight
+  type: sections
+  max_columns: 1
+  sections: !include ../../shared/sections/routinen.yaml

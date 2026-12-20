@@ -451,7 +451,7 @@ template:
       - name: Magguu Dashboard Version
         unique_id: magguu_dashboard_version
         icon: mdi:view-dashboard-variant-outline
-        state: "6.11.2-dev"
+        state: "6.12.0-dev"
 
       # Commit SHA of the installed sources; the installer (update-ha.sh /
       # install.sh) stamps the real 40-char SHA here, "unbekannt" if unknown.
@@ -896,6 +896,64 @@ template:
           {% set hour = now().hour %}
           {{ 'morgen' if 5 <= hour < 11 else 'tag' if 11 <= hour < 17 else 'abend' if 17 <= hour < 22 else 'nacht' }}
 
+      # Keine Ableitung aus den veränderlichen Aliasnamen: HA stellt die YAML-id
+      # als Attribut bereit. Altbestand T3/T4 nur ohne abweichende id verwenden.
+      - name: Magguu Routinen
+        unique_id: magguu_routinen
+        icon: mdi:timeline-clock-outline
+        state: >-
+          {% set gate = states('input_boolean.magguu_ccu_ersatz') %}
+          {{ 'Freigegeben' if gate == 'on' else 'Gesperrt' if gate == 'off' else 'Nicht verfügbar' }}
+        attributes:
+          eintraege: >-
+            {% set katalog = [
+              ('magguu_ccu_bad_leuchtringe', 'Nachtlicht', 'Bad', 'Hauptlicht aus · Sonnenuntergang 5 %, Sonnenaufgang aus · Abgleich bei Start und Freigabe'),
+              ('magguu_ccu_kinderzimmer_rollade_auf', 'Rollladen öffnen', 'Kinderzimmer', 'Lichtschalter · Taste 2 lang'),
+              ('magguu_ccu_kinderzimmer_rollade_zu', 'Rollladen schließen', 'Kinderzimmer', 'Lichtschalter · Taste 1 lang'),
+              ('magguu_ccu_wohn_esszimmer_aus', 'Hue und Esszimmerlicht aus', 'Wohn- und Esszimmer', 'Wandtaster · T1 kurz'),
+              ('magguu_ccu_hue_wohn_esszimmer_100', 'Hue auf 100 %', 'Wohn- und Esszimmer', 'Wandtaster · T2 kurz'),
+              ('magguu_ccu_hue_wohn_esszimmer_50', 'Hue auf 50 %', 'Wohn- und Esszimmer', 'Wandtaster · T2 lang'),
+              ('magguu_ccu_rollade_mitte_hoch', 'Vier Rollläden hoch oder Stopp', 'Küche und Wohnzimmer', 'Wandtaster Esszimmer · T3 kurz'),
+              ('magguu_ccu_rollade_mitte_runter', 'Vier Rollläden runter oder Stopp', 'Küche und Wohnzimmer', 'Wandtaster Esszimmer · T4 kurz'),
+              ('script.magguu_guten_morgen', 'Guten Morgen', 'Haus', 'Skript · alle Rollläden öffnen'),
+              ('script.magguu_gute_nacht', 'Gute Nacht', 'Haus', 'Skript · Licht, Geräte und Rollläden'),
+              ('script.magguu_haus_verlassen', 'Haus verlassen', 'Haus', 'Skript · Licht und Geräte ausschalten'),
+              ('script.magguu_filmabend', 'Filmabend', 'Wohnzimmer', 'Skript · Medien, Licht und Rollläden'),
+              ('script.magguu_kochen', 'Kochen', 'Küche und Esszimmer', 'Skript · Arbeitslicht einschalten'),
+              ('script.magguu_besuch', 'Besuch', 'Wohn- und Esszimmer', 'Skript · Licht auf 60 %'),
+              ('script.magguu_gaming', 'Gaming', 'Wohnzimmer', 'Skript · Computer und Licht'),
+              ('script.magguu_alle_lichter_aus', 'Alle Lichter aus', 'Haus', 'Skript · Lichtgruppe ausschalten'),
+              ('script.magguu_alle_rollladen_auf', 'Alle Rollläden öffnen', 'Haus', 'Skript · Sammelsteuerung'),
+              ('script.magguu_alle_rollladen_zu', 'Alle Rollläden schließen', 'Haus', 'Skript · Sammelsteuerung'),
+              ('script.magguu_dashboard_aktualisieren', 'Dashboard aktualisieren', 'System', 'Verwaltung · Update anfordern'),
+              ('script.magguu_ungesehen_bericht_anzeigen', 'Medienbericht anzeigen', 'Dienste', 'Verwaltung · Bericht anfordern')
+            ] %}
+            {% set alt = {
+              'magguu_ccu_rollade_mitte_hoch': 'automation.ccu_ersatz_rollade_mitte_hoch_stopp_wandtaster_t3_kurz',
+              'magguu_ccu_rollade_mitte_runter': 'automation.ccu_ersatz_rollade_mitte_runter_stopp_wandtaster_t4_kurz'
+            } %}
+            {% set gate = states('input_boolean.magguu_ccu_ersatz') %}
+            {% set autos = states.automation | list %}
+            {% set ns = namespace(rows=[]) %}
+            {% for key, name, raum, regel in katalog %}
+              {% set auto = not key.startswith('script.') %}
+              {% set found = autos | selectattr('attributes.id', 'defined') | selectattr('attributes.id', 'eq', key) | list if auto else [] %}
+              {% set ref = found[0].entity_id if found | length == 1 else alt.get(key) if auto and not found else key if not auto else none %}
+              {% set obj = states[ref] | default(none) if ref else none %}
+              {% if auto and obj and obj.attributes.get('id', key) != key %}{% set obj = none %}{% endif %}
+              {% set attrs = obj.attributes if obj else {} %}
+              {% set ts = as_timestamp(attrs.get('last_triggered'), 0) %}
+              {% if not obj or obj.state not in ['on','off'] %}{% set status = 'Nicht verfügbar' %}
+              {% elif attrs.get('current', 0) | int(0) > 0 or (not auto and obj.state == 'on') %}{% set status = 'Läuft' %}
+              {% elif not auto %}{% set status = 'Bereit' %}
+              {% elif obj.state == 'off' %}{% set status = 'Inaktiv' %}
+              {% elif gate == 'off' %}{% set status = 'Gesperrt' %}
+              {% elif gate != 'on' %}{% set status = 'Nicht verfügbar' %}
+              {% else %}{% set status = 'Aktiv' %}{% endif %}
+              {% set ns.rows = ns.rows + [dict(key=key, entity=ref if obj else '', name=name, raum=raum, regel=regel, status=status, ts=ts)] %}
+            {% endfor %}
+            {{ ns.rows | sort(attribute='ts', reverse=true) }}
+
   - binary_sensor:
       - name: Magguu Wohnzimmer Oeffnung
         unique_id: magguu_wohnzimmer_oeffnung
@@ -1102,3 +1160,26 @@ template:
         availability: "{{ states('media_player.av_samsung_soundbar_q90r') not in ['unknown', 'unavailable'] }}"
         state: >-
           {{ states('media_player.av_samsung_soundbar_q90r') in ['playing', 'paused', 'buffering'] }}
+  # Nur reale Starts. Kein Mitschnitt von event.data, Auslösertexten oder Nutzern.
+  # Triggerbasierte Template-Sensoren stellen ihre Attribute beim HA-Start wieder her.
+  - triggers:
+      - trigger: event
+        event_type: automation_triggered
+      - trigger: event
+        event_type: script_started
+    conditions:
+      - condition: template
+        value_template: >-
+          {% set ref = trigger.event.data.get('entity_id') %}
+          {% set rows = state_attr('sensor.magguu_routinen', 'eintraege') or [] %}
+          {{ ref is string and ref != '' and ref in (rows | map(attribute='entity') | list) }}
+    sensor:
+      - name: Magguu Routinen Verlauf
+        unique_id: magguu_routinen_verlauf
+        device_class: timestamp
+        state: "{{ trigger.event.time_fired.isoformat() }}"
+        attributes:
+          starts: >-
+            {% set prev = this.attributes.get('starts') or [] %}
+            {% set start = dict(entity=trigger.event.data.entity_id, ts=as_timestamp(trigger.event.time_fired)) %}
+            {{ [start] + prev[:11] }}

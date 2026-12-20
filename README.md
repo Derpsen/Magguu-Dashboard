@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.2-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.12.0-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -109,6 +109,12 @@ Neues Release (nur von grünem `main`):
 
 Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages liegen unter mehreren `/config`-Zielen; HACS verwaltet Frontend-JavaScript unter `www/community`. Installation und Updates laufen über die Skripte bzw. die System-Aktion oben.
 
+## Routinen
+
+Über **Routinen** oder **Letzte Routinen** auf der Startseite. Die Übersicht startet nichts. Sie zeigt für die acht CCU-Regeln und die zwölf Skripte Raum, Regel und letzten Start in HA-Ortszeit. Die neuesten stehen oben; fehlende oder ungültige Zeiten stehen hinten. **Bereit** heißt bei Skripten: gerade nicht in Ausführung. **Gesperrt** betrifft eingeschaltete Automationen bei ausgeschaltetem CCU-Ersatz, **Inaktiv** die separat deaktivierten. Bei fehlender Zuordnung oder unbekannter Freigabe steht **Nicht verfügbar**.
+
+**Verlauf** sammelt ab Installation bis zu zwölf Starts, auch wiederholte. Grundlage sind `automation_triggered` und `script_started`, nicht die letzte Zustandsänderung. Der Sensor speichert nur Zeitpunkt und Entitätsverweis. Ohne restaurierte Daten oder vor geladener Zuordnung bleibt der Verlauf leer. Ein Start ist kein Nachweis für eine Schaltung oder deren Erfolg. Die Übersicht nennt die Regel, nicht einen geratenen Auslöser des letzten Laufs.
+
 ## CCU-Programme in Home Assistant
 
 `packages/magguu_ccu_ersatz.yaml` ersetzt die 11 OpenCCU-Programme durch 8 Automationen (Alias beginnt mit „CCU-Ersatz“). Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
@@ -132,10 +138,10 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 | 7 | Esszimmer-Wandtaster T1 kurz | Hue Wohnzimmer und Esszimmer aus, Esszimmer-Licht (Homematic) aus |
 | 8 | Wandtaster T2 kurz | Hue Wohnzimmer und Esszimmer an, 100 % |
 | 9 | Wandtaster T2 lang | Hue Wohnzimmer und Esszimmer 50 % |
-
-Hue Wohnzimmer und Esszimmer sind die Raumgruppen der Hue-Bridge (`light.wohnzimmer_wohnzimmer`, `light.esszimmer_esszimmer`); sie schalten alle Hue-Lampen des Raums.
 | 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle hoch |
 | 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle runter |
+
+Die beiden Hue-Ziele sind `light.wohnzimmer_wohnzimmer` und `light.esszimmer_esszimmer`.
 
 Lange Drücke lösen auf `press_long_start` aus, einmal pro Druck. Die Fernbedienung (RC8) und die Bad-Tasten sind nicht belegt.
 

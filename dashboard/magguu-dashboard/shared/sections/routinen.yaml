@@ -1,0 +1,54 @@
+- type: grid
+  column_span: 3
+  cards:
+    - type: custom:button-card
+      grid_options: {columns: full, rows: auto}
+      template: page_header_v6
+      name: Routinen
+      icon: mdi:timeline-clock-outline
+      variables:
+        subtitle: Ein Start bestätigt keine Ausführung am Gerät.
+        accent: '#a891ff'
+    - !include ../navbar.yaml
+
+- type: grid
+  column_span: 2
+  cards:
+    - type: heading
+      heading: Letzter Start je Routine
+      heading_style: title
+    - type: markdown
+      grid_options: {columns: full, rows: auto}
+      card_mod: !include ../styles/panel.yaml
+      content: |-
+        {% set rows = state_attr('sensor.magguu_routinen', 'eintraege') or [] %}
+        **CCU-Ersatz · {{ {'on':'Freigegeben', 'off':'Gesperrt'}.get(states('input_boolean.magguu_ccu_ersatz'), 'Nicht verfügbar') }}**
+
+        {% if not rows %}Übersicht nicht verfügbar. Pakete nach dem Neustart prüfen.{% endif %}
+        {% for r in rows %}
+        ---
+
+        **{{ r.name }}** · {{ r.status }}<br>
+        {{ r.raum }} · {{ r.regel }}<br>
+        *{{ r.ts | timestamp_custom('%d.%m.%Y · %H:%M:%S', true) if r.ts > 0 else 'Keine Startzeit' }}*
+        {% endfor %}
+
+- type: grid
+  cards:
+    - type: heading
+      heading: Verlauf
+      heading_style: title
+    - type: markdown
+      grid_options: {columns: full, rows: auto}
+      card_mod: !include ../styles/panel.yaml
+      content: |-
+        {% set rows = state_attr('sensor.magguu_routinen', 'eintraege') or [] %}
+        {% set history = state_attr('sensor.magguu_routinen_verlauf', 'starts') or [] %}
+        {% if not history %}Keine Starts aufgezeichnet.{% endif %}
+        {% for item in history | sort(attribute='ts', reverse=true) %}
+        {% set row = rows | selectattr('entity', 'eq', item.entity) | first | default(none) %}
+        **{{ item.ts | timestamp_custom('%d.%m.%Y · %H:%M:%S', true) }}**<br>
+        {{ row.name if row else 'Zuordnung fehlt' }}
+
+        {% endfor %}
+        *Bis zu zwölf Starts, auch Wiederholungen. Ortszeit von Home Assistant.*

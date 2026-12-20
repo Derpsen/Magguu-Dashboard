@@ -4,12 +4,16 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.11.2-dev` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.11.1`, kein automatisches Ausrollen von main.
+- Version `6.12.0-dev` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.11.1`, kein automatisches Ausrollen von main.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
 - Arbeitsrechner: Unraid-VM `Ubuntu`, machineId `3ff4cee8-7e7c-4cc9-a262-ebf10016d570`, Repos unter `~/Projekte`. Marcos PC (`f01cf815-a384-40fb-ac18-c8450b4d5889`) nur WoW-AddOns, darf aus sein.
 - Pipeline: direkt auf `main`, no pre-review. Renovate-PRs mergen, wenn die CI grün ist. Nie force-push. Tags nur mit Marcos Ja über Buddy.
+
+## Routinen
+
+- `sensor.magguu_routinen` löst die acht Automationen über `attributes.id` auf. Nur T3/T4 haben belegte Bestandsnamen als Fallback. Ein Skript im Zustand off ist bereit, nicht deaktiviert. `last_triggered` ist kein Erfolg. `sensor.magguu_routinen_verlauf` sammelt nur Startzeit und Entitätsverweis für zwölf Starts; Wiederherstellung in HA live ungeprüft.
 
 ## Verhalten, das weiter gilt
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.12.0-dev
+
+- Neue Seite **Routinen** und Direktzugriff auf den Startseiten. Die acht CCU-Regeln und zwölf Skripte zeigen Status und letzten bekannten Start, die letzten zwölf Start-Ereignisse stehen im Verlauf. Keine Schaltaktionen in der Übersicht.
+
 ## 6.11.2-dev
 
 - Struktur: fünf wiederkehrende Kartenstile nach `shared/styles` verschoben. Beide Dashboards lösen vor und nach dem Schnitt identisch auf. Inventur und Prüfkriterien: `docs/dashboard-schnitt.md`.

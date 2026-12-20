@@ -26,6 +26,9 @@ routes:
   - url: raeume
     icon: mdi:floor-plan
     label: Räume
+  - url: routinen
+    icon: mdi:timeline-clock-outline
+    label: Routinen
   - url: klima
     icon: mdi:home-thermometer-outline
     label: Klima

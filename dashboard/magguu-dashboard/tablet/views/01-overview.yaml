@@ -64,6 +64,7 @@
     - type: grid
       cards:
         - !include ../../shared/cards/status-shortcuts.yaml
+        - !include ../../shared/cards/routinen-kurz.yaml
         - type: heading
           heading: Schnellzugriff
           heading_style: title

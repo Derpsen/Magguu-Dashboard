@@ -4,7 +4,7 @@ Datierte Historie (Runden, Rollbacks, Recherche, überholte Sync-Stände) liegt 
 
 ## Ziel
 
-YAML-Dashboard für Handy, Tablet und Desktop, wie eine Smart-Home-App, nicht wie lose Lovelace-Karten. Version aktuell `6.11.2-dev`. Quelle ist `VERSION` (Format `X.Y.Z` oder `X.Y.Z-dev`).
+YAML-Dashboard für Handy, Tablet und Desktop, wie eine Smart-Home-App, nicht wie lose Lovelace-Karten. Version aktuell `6.12.0-dev`. Quelle ist `VERSION` (Format `X.Y.Z` oder `X.Y.Z-dev`).
 
 ## Arbeitsort und Meldung
 
@@ -43,7 +43,7 @@ Midnight, ruhige Flächen, große Raumkarten. Aktiv mit Farbe und dezentem Glow:
 
 ## Seiten
 
-Home, Räume, Kalender, Klima, Medien, Sicherheit, Energie, System. Subview Magguu-Dienste. Räume: Wohnzimmer, Esszimmer, Küche, Badezimmer, Schlafzimmer, Kinderzimmer.
+Start, Räume, Routinen, Kalender, Klima, Medien, Sicherheit, Energie, System. Routinen bleiben lesend: Automationen per YAML-id, Skripte per dokumentierter ID, Freigabe und Startzeit getrennt. Test `tests/test_routinen.py`. Subview Magguu-Dienste. Räume: Wohnzimmer, Esszimmer, Küche, Badezimmer, Schlafzimmer, Kinderzimmer.
 
 Raumkarte in einer Karte: Name, Symbol, Temperatur, Feuchte, Fenster/Tür, Lichter, Aktionen, Navigation, aktive Zustände hervorgehoben.
 
