@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.11.0-dev` (`VERSION`, Sensor `magguu_dashboard_version`). Letztes Release `v6.10.4` (Update-Pin); 6.11.0-dev ist noch nicht released.
+- Version `6.11.0` (`VERSION`, Sensor `magguu_dashboard_version`), Release `v6.11.0` mit Update-Pin. Nächste Arbeit wieder als `X.Y.Z-dev`.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -30,7 +30,7 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht-Admins können `shell_command.magguu_dashboard_update` direkt aufrufen. Nicht in YAML schließbar. Marco hat einen Admin-User; die Karte muss nicht an eine User-ID gebunden werden, solange er keine ID ins Repo gibt.
 - Neue Dateien und Paketänderungen erreichen HA über **Dashboard aktualisieren** erst mit einem neuen Release plus angehobenem Pin (README „Release-Pin“). Dashboard-Tags hat Marco für den Update-Pin freigegeben; MagguuUI-Tags nicht.
-- CCU-Ersatz (`packages/magguu_ccu_ersatz.yaml`): Bad-Ringe nach Marcos Logik als Sollzustand (an → beide rot 100 %; aus + Nacht → unten 5 %, oben aus; aus + Tag → beide aus). Nacht = `sun.sun` below_horizon, kein Versatz, Standort aus HA. 10-ms-Rampe der CCU ohne `transition` (Integration rechnet in ganzen Sekunden). Wandtaster T1/T2: welches Licht gemeint ist, klärt Marco noch.
+- CCU-Ersatz (`packages/magguu_ccu_ersatz.yaml`): Bad-Ringe nach Marcos Logik als Sollzustand (an → beide rot 100 %; aus + Nacht → unten 5 %, oben aus; aus + Tag → beide aus). Nacht = `sun.sun` below_horizon, kein Versatz, Standort aus HA. 10-ms-Rampe der CCU ohne `transition` (Integration rechnet in ganzen Sekunden). Wandtaster nach Marco: T1 kurz = Hue Wohn- und Esszimmer plus Homematic-Esszimmerlicht aus, T2 kurz/lang = Hue beider Räume 100/50 % (Hue-Raumgruppen, keine CCU-Virtuellen).
 - `pipx run zizmor` in `quality.yml` hat keinen Hash-Pin (pipx kann das nicht; nur CI, gering).
 - flock im HA-Container unbestätigt. mkdir-Lock: kleine TOCTOU-Lücke, kein Owner-Token, nur wenn flock fehlt.
 - Update-Hinweis: unauthentifizierte GitHub-API (`releases/latest`, `target_commitish`), stündlich, bei Fehler `unbekannt`. Ein Release ohne `--target <volle sha>` liefert einen Branchnamen und damit `unbekannt`. Gibt es ein neueres Release, als in `/config` gepinnt ist, zeigt die Karte „Neues Release“, bis der Pin dort angehoben ist (README „Release-Pin“, Schritt 4).

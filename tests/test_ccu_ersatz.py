@@ -21,15 +21,16 @@ MAIN = "switch.badezimmer_badezimmer_licht"
 RING_TOP = "light.badezimmer_badezimmer_licht_ch8"
 RING_BOTTOM = "light.badezimmer_badezimmer_licht_ch12"
 MIDDLE = "cover.wohnzimmer_wohnzimmer_rollade_mitte"
+HUE_ROOMS = ["light.wohnzimmer_wohnzimmer", "light.esszimmer_esszimmer"]
 RED = [0, 100]
 
 # id -> (trigger entity, expected event_type); CCU program numbers in the comments.
 BUTTONS = {
     "magguu_ccu_kinderzimmer_rollade_auf": ("event.kinderzimmer_kinderzimmer_licht_ch2", "press_long_start"),  # 5
     "magguu_ccu_kinderzimmer_rollade_zu": ("event.kinderzimmer_kinderzimmer_licht_ch1", "press_long_start"),  # 6
-    "magguu_ccu_esszimmer_licht_aus": ("event.esszimmer_esszimmer_wandtaster_ch1", "press_short"),  # 7
-    "magguu_ccu_licht_fenster_100": ("event.esszimmer_esszimmer_wandtaster_ch2", "press_short"),  # 8
-    "magguu_ccu_licht_fenster_50": ("event.esszimmer_esszimmer_wandtaster_ch2", "press_long_start"),  # 9
+    "magguu_ccu_wohn_esszimmer_aus": ("event.esszimmer_esszimmer_wandtaster_ch1", "press_short"),  # 7
+    "magguu_ccu_hue_wohn_esszimmer_100": ("event.esszimmer_esszimmer_wandtaster_ch2", "press_short"),  # 8
+    "magguu_ccu_hue_wohn_esszimmer_50": ("event.esszimmer_esszimmer_wandtaster_ch2", "press_long_start"),  # 9
     "magguu_ccu_rollade_mitte_hoch": ("event.esszimmer_esszimmer_wandtaster_ch3", "press_short"),  # 10
     "magguu_ccu_rollade_mitte_runter": ("event.esszimmer_esszimmer_wandtaster_ch4", "press_short"),  # 11
 }
@@ -183,19 +184,29 @@ class TargetTest(unittest.TestCase):
                 "data": {"position": position},
             })
 
-    def test_dining_room_light_off(self) -> None:
-        self.assertEqual(self.single_action("magguu_ccu_esszimmer_licht_aus"), {
-            "action": "switch.turn_off",
-            "target": {"entity_id": "switch.esszimmer_esszimmer_licht"},
-        })
+    def test_t1_turns_off_hue_rooms_and_dining_switch(self) -> None:
+        # Hue first: the Homematic switch may power Hue lamps.
+        self.assertEqual(AUTOMATIONS["magguu_ccu_wohn_esszimmer_aus"]["action"], [
+            {"action": "light.turn_off", "target": {"entity_id": HUE_ROOMS}},
+            {"action": "switch.turn_off", "target": {"entity_id": "switch.esszimmer_esszimmer_licht"}},
+        ])
 
-    def test_window_light_levels(self) -> None:
-        for automation_id, level in (("magguu_ccu_licht_fenster_100", 100), ("magguu_ccu_licht_fenster_50", 50)):
+    def test_t2_sets_both_hue_rooms(self) -> None:
+        for automation_id, level in (
+            ("magguu_ccu_hue_wohn_esszimmer_100", 100),
+            ("magguu_ccu_hue_wohn_esszimmer_50", 50),
+        ):
             self.assertEqual(self.single_action(automation_id), {
                 "action": "light.turn_on",
-                "target": {"entity_id": "light.wohnzimmer_licht_fenster"},
+                "target": {"entity_id": HUE_ROOMS},
                 "data": {"brightness_pct": level},
             })
+
+    def test_no_single_hue_lamps_or_ccu_virtuals(self) -> None:
+        text = PACKAGE_PATH.read_text(encoding="utf-8")
+        for lamp in ("light.wohnzimmer_licht_fenster", "light.wohnzimmer_hue_play", "light.wohnzimmer_licht_sideboard",
+                     "light.computerbereich", "light.esszimmer_signe_gradient"):
+            self.assertNotIn(lamp, text)
 
     def test_middle_cover_stops_while_moving(self) -> None:
         for automation_id, otherwise in (
@@ -230,15 +241,15 @@ class EventTemplateTest(unittest.TestCase):
         for event_type in EVENT_TYPES:
             to_state = _State(pressed, event_type)
             # "unknown" = never pressed since start; the first press must count.
-            self.assertEqual(self.fires("magguu_ccu_esszimmer_licht_aus", _State("unknown"), to_state),
+            self.assertEqual(self.fires("magguu_ccu_wohn_esszimmer_aus", _State("unknown"), to_state),
                              event_type == "press_short", event_type)
-            self.assertEqual(self.fires("magguu_ccu_licht_fenster_50", _State("unknown"), to_state),
+            self.assertEqual(self.fires("magguu_ccu_hue_wohn_esszimmer_50", _State("unknown"), to_state),
                              event_type == "press_long_start", event_type)
 
     def test_restored_or_returning_state_is_not_a_press(self) -> None:
         to_state = _State("2026-12-20T10:00:00.000+00:00", "press_short")
-        self.assertFalse(self.fires("magguu_ccu_esszimmer_licht_aus", None, to_state))
-        self.assertFalse(self.fires("magguu_ccu_esszimmer_licht_aus", _State("unavailable"), to_state))
+        self.assertFalse(self.fires("magguu_ccu_wohn_esszimmer_aus", None, to_state))
+        self.assertFalse(self.fires("magguu_ccu_wohn_esszimmer_aus", _State("unavailable"), to_state))
 
 
 class WiringTest(unittest.TestCase):

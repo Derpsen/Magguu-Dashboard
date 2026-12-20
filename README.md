@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.0-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.0 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -122,9 +122,11 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 |---|---|---|
 | 5 | Kinderzimmer Taste 2 lang | Kinderzimmer-Rollladen auf 100 % (offen) |
 | 6 | Kinderzimmer Taste 1 lang | Kinderzimmer-Rollladen auf 0 % (zu) |
-| 7 | Esszimmer-Wandtaster T1 kurz | Esszimmer-Licht aus |
-| 8 | Wandtaster T2 kurz | Licht Fenster 100 % |
-| 9 | Wandtaster T2 lang | Licht Fenster 50 % |
+| 7 | Esszimmer-Wandtaster T1 kurz | Hue Wohnzimmer und Esszimmer aus, Esszimmer-Licht (Homematic) aus |
+| 8 | Wandtaster T2 kurz | Hue Wohnzimmer und Esszimmer an, 100 % |
+| 9 | Wandtaster T2 lang | Hue Wohnzimmer und Esszimmer 50 % |
+
+Hue Wohnzimmer und Esszimmer sind die Raumgruppen der Hue-Bridge (`light.wohnzimmer_wohnzimmer`, `light.esszimmer_esszimmer`); sie schalten alle Hue-Lampen des Raums.
 | 10 | Wandtaster T3 kurz | Rollladen Mitte: fährt er, Stopp, sonst hoch |
 | 11 | Wandtaster T4 kurz | Rollladen Mitte: fährt er, Stopp, sonst runter |
 
@@ -134,7 +136,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T1–T4 kurz und T2 lang, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (alles aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (beide Ringe rot hell) und aus (nach etwa 1 s nachts Ring unten rot 5 %, tagsüber beide aus). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.
