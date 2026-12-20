@@ -17,6 +17,8 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Verhalten, das weiter gilt
 
+- Doppelte Navigation (HA-Tabs oben und eigene untere Leiste) ist bewusst so, Marco 20.12.2026. Nicht erneut vorschlagen.
+
 - Gestaltungssystem ab 6.14.0 in `docs/design.md` (Seitenfarben, Symbole, Zustandstexte, Einheiten mit geschütztem Leerzeichen). View-Dateien sind nach der unteren Navigation nummeriert; der Installer ersetzt den Dashboard-Ordner komplett, alte Dateinamen bleiben nicht liegen.
 
 - 6.13.0 live: `let html` im Routinen-Template brach mit ButtonCardJSTemplateError (button-card übergibt `html` als Parameter). Sichtbarkeitsbedingungen `state`/`state_not` auf fehlende Entitäten blendeten im Live-Frontend auch den Dienste-Hinweis aus; Hinweise, die bei fehlendem Paket erscheinen sollen, ohne visibility und mit Jinja-Text bauen.

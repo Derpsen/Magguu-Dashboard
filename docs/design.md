@@ -72,6 +72,7 @@ Ab 6.14.0 verbindlich für Handy und Tablet. Werte stehen in `themes/magguu_midn
 - **Zustände:** Symbol in Akzent- oder Gerätefarbe, wenn aktiv (an, offen, läuft); gedimmt (`--secondary-text-color`), wenn aus. Warnung `--mag-accent-warning`, Fehler `--mag-accent-error`, gut `--mag-accent-success`.
 - **Texte:** Rollläden „Offen“, „Geschlossen“, „Teilweise offen“, „Öffnet“, „Schließt“, Gruppen „3 geschlossen“; Fenster „Offen“, „Gekippt“, „Geschlossen“. Zahlen mit Komma, Einheit mit geschütztem Leerzeichen (`23,3 °C`).
 - **Reihenfolge:** Ansichten in der Reihenfolge der unteren Navigation, Raumseiten und Dienste als Unteransichten.
+- **Navigation:** HA-Tabs oben und eigene untere Leiste bleiben beide sichtbar – bewusst so, Marco 20.12.2026.
 
 | Seite | Farbe | Symbol |
 |---|---|---|
