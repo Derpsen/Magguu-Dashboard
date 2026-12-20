@@ -9,7 +9,7 @@ Release `v6.11.0`. Erstes Release, das **Dashboard aktualisieren** über den Upd
 - CCU-Programme in Home Assistant: neues Paket `packages/magguu_ccu_ersatz.yaml` mit Automationen für die bisherigen 11 OpenCCU-Programme (Bad-Nachtlicht am Leuchtring, Kinderzimmer-Rollladen, Esszimmer-Wandtaster). Alle hinter `input_boolean.magguu_ccu_ersatz` (Standard aus), damit nichts doppelt schaltet. Karte **CCU-Programme** auf der System-Seite. Der Installer kopiert und sichert das Paket. Tasten-IDs in `docs/entities.md`. Anleitung im README. Test `tests/test_ccu_ersatz.py`, `tests/test-install.sh`. Nicht im echten Home Assistant geprüft.
 - Bad-Leuchtringe als eine Automation mit Sollzustand statt der CCU-Programme 1–4: Bad-Licht an → beide Ringe rot 100 %; aus und Nacht (`sun.sun` unter dem Horizont) → unten rot 5 %, oben aus; aus und Tag → beide aus. Läuft bei Schalter, Sonne, HA-Start und Einschalten des CCU-Ersatz-Schalters; nach dem Ausschalten 1 s Wartezeit. Behebt, dass das alte Programm 2 morgens den falschen Ring ausschaltete. `sun.sun` in `docs/entities.md`. Test `tests/test_ccu_ersatz.py` (Sollzustandstabelle).
 - Esszimmer-Wandtaster nach Marco: T1 kurz schaltet die Hue-Räume Wohnzimmer und Esszimmer (`light.wohnzimmer_wohnzimmer`, `light.esszimmer_esszimmer`) und `switch.esszimmer_esszimmer_licht` aus; T2 kurz schaltet beide Hue-Räume auf 100 %, T2 lang auf 50 % (bisher nur Licht Fenster). T3/T4 unverändert.
-- Version `6.11.0`.
+- Version `6.11.0`. `update-ha.sh` ist auf das Release-Asset `magguu-dashboard-6.11.0.tar.gz` gepinnt (Commit nach dem Release, `tools/release-pin.sh v6.11.0`).
 
 ### Changed
 

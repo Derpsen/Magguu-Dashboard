@@ -19,8 +19,8 @@
 set -eu
 
 CONFIG_DIR=/config
-ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/v6.10.4/magguu-dashboard-6.10.4.tar.gz
-ARCHIVE_SHA256=90318ecbaecfb778a12b0a8f641d1ed2b2ea9d6c700e80ca45a9b3af2df27ca3
+ARCHIVE_URL=https://github.com/Derpsen/Magguu-Dashboard/releases/download/v6.11.0/magguu-dashboard-6.11.0.tar.gz
+ARCHIVE_SHA256=19eb76e74b0971d62e9ae387fda46db285d7e5f6c670b656901793d2baf82c1c
 CURL_PROTO='=https'
 LOCK_MODE=auto
 LOCK_STALE_SECONDS=600
