@@ -1,5 +1,9 @@
 # Changelog
 
+## 6.14.0-dev
+
+- Routinen-Listen: feste Zeitspalte, Name und Regel einzeilig mit Auslassung (kein Überlappen mehr), Status-Chip in beiden Listen, kürzere Regel für das Bad-Nachtlicht. Startseite ohne Verwaltungs-Skripte, Überschrift „Letzte Routinen“ wie alle anderen Abschnitte.
+
 ## 6.13.1 – 2026-12-20
 
 ### Fixed

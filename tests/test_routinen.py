@@ -1,5 +1,6 @@
 """Echte Paket-Templates mit Offline-Zuständen, ohne Home Assistant oder Dienste."""
 import ast
+import re
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -199,5 +200,25 @@ class RoutineTests(unittest.TestCase):
         hist = self.timeline({"source": "history"})
         self.assertLess(hist.index("Zuordnung fehlt"), hist.index("Vier Rollläden hoch"))
         self.assertNotIn("<b>", hist)
-        self.assertNotIn("rt-chip", hist)
+        self.assertIn("rt-chip", hist)  # gleiches Zeilenlayout wie „Letzter Start“ (6.14.0)
         self.assertIn("nicht verfügbar", run_js(TEMPLATES["routine_timeline_v1"]["custom_fields"]["list"], {}, {}, 0))
+
+    def test_home_hides_admin_scripts_and_rows_cannot_overflow(self):
+        for key, when in (("script.magguu_dashboard_aktualisieren", "09:58"), ("script.magguu_kochen", "09:40")):
+            self.s.put(key, "off", last_triggered=f"2026-04-04T{when}:00+02:00")
+        page = self.timeline()
+        home = self.timeline({"limit": 3, "never": False, "admin": False})
+        self.assertIn("Dashboard aktualisieren", page)
+        self.assertNotIn("Dashboard aktualisieren", home)
+        self.assertIn("Kochen", home)
+        css = TEMPLATES["routine_timeline_v1"]["extra_styles"]
+        self.assertRegex(css, r"\.rt-item\{[^}]*grid-template-columns:36px minmax\(0,1fr\) \d+px")
+        for cls in ("rt-name", "rt-sub"):
+            rule = re.search(r"\." + cls + r"\{([^}]*)\}", css).group(1)
+            self.assertIn("text-overflow:ellipsis", rule)
+            self.assertIn("white-space:nowrap", rule)
+        bath = next(r for r in self.rows() if r["key"] == "magguu_ccu_bad_leuchtringe")
+        self.assertLessEqual(len(bath["regel"]), 40)
+        self.assertIn("mdi:weather-sunset", self.timeline({"never": True}))
+        recent = load_yaml(BASE / "shared/cards/routinen-kurz.yaml")
+        self.assertIs(recent["variables"]["admin"], False)

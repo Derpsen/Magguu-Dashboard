@@ -451,7 +451,7 @@ template:
       - name: Magguu Dashboard Version
         unique_id: magguu_dashboard_version
         icon: mdi:view-dashboard-variant-outline
-        state: "6.13.1"
+        state: "6.14.0-dev"
 
       # Commit SHA of the installed sources; the installer (update-ha.sh /
       # install.sh) stamps the real 40-char SHA here, "unbekannt" if unknown.
@@ -907,7 +907,7 @@ template:
         attributes:
           eintraege: >-
             {% set katalog = [
-              ('magguu_ccu_bad_leuchtringe', 'Nachtlicht', 'Bad', 'Hauptlicht aus · Sonnenuntergang 5 %, Sonnenaufgang aus · Abgleich bei Start und Freigabe'),
+              ('magguu_ccu_bad_leuchtringe', 'Nachtlicht', 'Bad', 'Sonne · bei Hauptlicht aus'),
               ('magguu_ccu_kinderzimmer_rollade_auf', 'Rollladen öffnen', 'Kinderzimmer', 'Lichtschalter · Taste 2 lang'),
               ('magguu_ccu_kinderzimmer_rollade_zu', 'Rollladen schließen', 'Kinderzimmer', 'Lichtschalter · Taste 1 lang'),
               ('magguu_ccu_wohn_esszimmer_aus', 'Hue und Esszimmerlicht aus', 'Wohn- und Esszimmer', 'Wandtaster · T1 kurz'),

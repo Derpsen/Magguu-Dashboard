@@ -1,9 +1,11 @@
+# Startseite: letzte drei Starts ohne Verwaltungs-Skripte. Überschrift steht als heading-Karte in der View.
 type: custom:button-card
 grid_options: {columns: full, rows: auto}
 template: routine_timeline_v1
 entity: sensor.magguu_routinen
-name: Letzte Routinen
+show_name: false
 variables:
   limit: 3
   never: false
+  admin: false
 tap_action: {action: navigate, navigation_path: routinen}

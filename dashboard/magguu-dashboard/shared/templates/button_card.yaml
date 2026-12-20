@@ -719,6 +719,7 @@ routine_timeline_v1:
     source: last
     limit: 0
     never: true
+    admin: true
   tap_action:
     action: none
   hold_action:
@@ -740,7 +741,7 @@ routine_timeline_v1:
           if(s<86400) return `vor ${Math.floor(s/3600)} Std`; const d=Math.floor(s/86400); return d===1?'vor 1 Tag':`vor ${d} Tagen`;};
         const kind=r=>{const key=String(r?.key||''), rule=String(r?.regel||'');
           if(key.startsWith('script.')) return rule.startsWith('Verwaltung')?'mdi:cog-outline':'mdi:script-text-outline';
-          return rule.includes('Sonnen')?'mdi:weather-sunset':'mdi:gesture-tap-button';};
+          return rule.includes('Sonne')?'mdi:weather-sunset':'mdi:gesture-tap-button';};
         const chip={'Aktiv':'ok','Läuft':'run','Bereit':'idle','Inaktiv':'off','Gesperrt':'warn','Nicht verfügbar':'err'};
         const today=day(now), yesterday=day(now-86400000);
         const item=(r,t,showChip)=>{
@@ -761,9 +762,11 @@ routine_timeline_v1:
           started=rows.filter(r=>Number(r?.ts)>0).map(r=>({r,t:Number(r.ts)*1000})).sort((a,b)=>b.t-a.t);
           never=rows.filter(r=>!(Number(r?.ts)>0));
         }
+        // Startseite: Verwaltungs-Skripte (Update, Bericht) nur auf der Routinen-Seite.
+        if(variables?.admin===false) started=started.filter(x=>!String(x.r?.regel||'').startsWith('Verwaltung'));
         const limit=Number(variables?.limit)||0;
         if(limit) started=started.slice(0,limit);
-        const chips=variables?.source!=='history';
+        const chips=true;
         let out='', group='';
         for(const x of started){
           const d=day(x.t), g=d===today?'Heute':d===yesterday?'Gestern':'Älter';
@@ -794,13 +797,13 @@ routine_timeline_v1:
   extra_styles: |
     .rt{display:flex;flex-direction:column;gap:6px;text-align:left}
     .rt-group{margin:8px 4px 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--secondary-text-color)}
-    .rt-item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:8px 10px;border-radius:16px;background:var(--mag-overlay, rgba(255,255,255,.04));border:1px solid var(--mag-overlay-border, rgba(255,255,255,.045))}
+    .rt-item{display:grid;grid-template-columns:36px minmax(0,1fr) 96px;gap:10px;align-items:center;min-height:52px;padding:8px 10px;border-radius:16px;background:var(--mag-overlay, rgba(255,255,255,.04));border:1px solid var(--mag-overlay-border, rgba(255,255,255,.045))}
     .rt-ico{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb, var(--primary-color) 16%, transparent);color:var(--primary-color)}
     .rt-ico ha-icon{--mdc-icon-size:20px}
-    .rt-main{display:flex;flex-direction:column;min-width:0}
-    .rt-name{font-size:14px;font-weight:700;color:var(--primary-text-color);overflow-wrap:anywhere}
-    .rt-sub{font-size:12px;color:var(--secondary-text-color);overflow-wrap:anywhere}
-    .rt-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;white-space:nowrap}
+    .rt-main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+    .rt-name{font-size:14px;font-weight:700;color:var(--primary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rt-sub{font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rt-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0;text-align:right;white-space:nowrap}
     .rt-ago{font-size:13px;font-weight:650;color:var(--primary-text-color)}
     .rt-date{font-size:12px;color:var(--secondary-text-color)}
     .rt-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb, var(--rt-c) 18%, transparent);color:var(--rt-c)}

@@ -70,6 +70,13 @@
     - type: grid
       cards:
         - !include ../../shared/cards/status-shortcuts.yaml
+        - type: heading
+          heading: Letzte Routinen
+          heading_style: title
+          tap_action: {action: navigate, navigation_path: routinen}
+        - type: heading
+          heading: Zuletzt gestartet · alle auf der Seite Routinen
+          heading_style: subtitle
         - !include ../../shared/cards/routinen-kurz.yaml
         - type: heading
           heading: Schnellzugriff
