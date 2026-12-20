@@ -147,14 +147,7 @@
           name: Schlafzimmer
         - entity: sensor.magguu_kinderzimmer_temperatur_c
           name: Kinderzimmer
-      card_mod: &graph_card
-        style: |
-          ha-card {
-            border-radius: var(--mag-radius-card, 24px);
-            background: var(--mag-surface, rgba(24,25,39,.94));
-            border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-            box-shadow: var(--mag-shadow-card, none);
-          }
+      card_mod: &graph_card !include ../styles/detail.yaml
     - type: custom:mini-graph-card
       grid_options:
         columns: 12

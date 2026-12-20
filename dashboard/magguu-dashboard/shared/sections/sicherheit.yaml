@@ -65,16 +65,7 @@
       square: false
       # Responsiv: Flex-Umbruch statt festem Raster – so viele Kacheln pro Zeile wie Platz ist (min. 160 px),
       # die letzte Kachel einer Zeile füllt den Rest (Handy: 2 + 1 volle Breite statt einer halbbreiten Einzelkachel)
-      card_mod:
-        style: |
-          #root {
-            display: flex !important;
-            flex-wrap: wrap !important;
-          }
-          #root > * {
-            flex: 1 1 160px !important;
-            min-width: 0 !important;
-          }
+      card_mod: !include ../styles/wrap.yaml
       cards:
         - type: custom:mushroom-template-card
           entity: person.magguu
@@ -134,16 +125,7 @@
       square: false
       # Responsiv: Flex-Umbruch statt festem Raster – so viele Kacheln pro Zeile wie Platz ist (min. 160 px),
       # die letzte Kachel einer Zeile füllt den Rest (Handy: 2 + 1 volle Breite statt einer halbbreiten Einzelkachel)
-      card_mod:
-        style: |
-          #root {
-            display: flex !important;
-            flex-wrap: wrap !important;
-          }
-          #root > * {
-            flex: 1 1 160px !important;
-            min-width: 0 !important;
-          }
+      card_mod: !include ../styles/wrap.yaml
       cards:
         - type: custom:mushroom-template-card
           entity: event.vordereingang_klingeln
@@ -313,16 +295,7 @@
       square: false
       # Responsiv: Flex-Umbruch statt festem Raster – so viele Kacheln pro Zeile wie Platz ist (min. 160 px),
       # die letzte Kachel einer Zeile füllt den Rest (Handy: 2 + 1 volle Breite statt einer halbbreiten Einzelkachel)
-      card_mod:
-        style: |
-          #root {
-            display: flex !important;
-            flex-wrap: wrap !important;
-          }
-          #root > * {
-            flex: 1 1 160px !important;
-            min-width: 0 !important;
-          }
+      card_mod: !include ../styles/wrap.yaml
       cards:
         - type: custom:mushroom-template-card
           entity: sensor.kinderzimmer_batterie

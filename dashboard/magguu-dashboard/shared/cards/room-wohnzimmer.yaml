@@ -57,12 +57,4 @@ cards:
     icon: mdi:soundbar
     tap_action: {action: more-info}
     variables: {accent: '#b48cff', active_label: Aktiv, inactive_label: Bereit}
-card_mod:
-  style: |
-    ha-card {
-      border-radius: var(--mag-radius-card, 24px);
-      background: var(--mag-surface, rgba(24,25,39,.94));
-      border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-      box-shadow: var(--mag-shadow-card, none);
-      overflow: hidden;
-    }
+card_mod: !include ../styles/panel.yaml

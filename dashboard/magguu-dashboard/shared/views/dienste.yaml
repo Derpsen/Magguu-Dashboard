@@ -49,15 +49,7 @@ sections:
           {% set s = states(entity) %}
           {{ 'green' if s == 'ok' else 'grey' if s in ['unknown', 'unavailable'] else 'red' }}
         tap_action: {action: more-info}
-        card_mod: &service_card
-          style: |
-            ha-card {
-              min-height: 92px;
-              border-radius: var(--mag-radius-card, 24px);
-              background: var(--mag-surface, rgba(24,25,39,.94));
-              border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-              box-shadow: var(--mag-shadow-card, none);
-            }
+        card_mod: &service_card !include ../styles/status.yaml
       - type: custom:mushroom-template-card
         grid_options:
           columns: full

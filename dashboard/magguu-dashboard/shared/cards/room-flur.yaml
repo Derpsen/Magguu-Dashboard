@@ -41,12 +41,4 @@ cards:
         name: Sonstiges
         icon: mdi:lightbulb-group-outline
         variables: {accent: '#c4b5fd'}
-card_mod:
-  style: |
-    ha-card {
-      border-radius: var(--mag-radius-card, 24px);
-      background: var(--mag-surface, rgba(24,25,39,.94));
-      border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-      box-shadow: var(--mag-shadow-card, none);
-      overflow: hidden;
-    }
+card_mod: !include ../styles/panel.yaml

@@ -2,6 +2,8 @@
 
 ## 6.11.2-dev
 
+- Struktur: fünf wiederkehrende Kartenstile nach `shared/styles` verschoben. Beide Dashboards lösen vor und nach dem Schnitt identisch auf. Inventur und Prüfkriterien: `docs/dashboard-schnitt.md`.
+
 - Bad: Beide Tasterleuchten bilden das Nachtlicht. Bei ausgeschaltetem Hauptlicht nachts beide 5 %, tagsüber beide aus. Keine Farbvorgabe oder normale Lichtsteuerung durch HA. Freigabe und Zustände werden nach der Wartezeit erneut geprüft.
 
 ## 6.11.1 – 2026-12-20
