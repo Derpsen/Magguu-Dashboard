@@ -65,10 +65,12 @@ sed -e "s#^RELEASE_TAG=.*#RELEASE_TAG=$tag#" \
 cat "$work/update-ha.sh" > "$UPDATER"
 # The updater asset is what an already installed (older) updater downloads,
 # checks against GitHub's asset digest and then runs. Never replaced.
+# gh uses the file name as the asset name (#text is only a label).
 updater_asset=magguu-dashboard-update.sh
 if gh release view "$tag" -R "$REPO" --json assets --jq '.assets[].name' | grep -qx "$updater_asset"; then
   echo "Updater-Asset existiert bereits, es wird nicht ersetzt."
 else
-  gh release upload "$tag" -R "$REPO" "$UPDATER#$updater_asset"
+  cp "$UPDATER" "$work/$updater_asset"
+  gh release upload "$tag" -R "$REPO" "$work/$updater_asset"
 fi
 echo "release-pin: $tag ($commit) -> $sha"
