@@ -1,16 +1,13 @@
 # Changelog
 
-## 6.12.0-dev
+## 6.12.0 – 2026-12-20
 
-- Gestaltung: Mindestschrift 12 px, Warn- und Fehlertöne aus dem Theme (Hell und Dunkel). Fehlende Werte auf System und Sicherheit zeigen „Nicht verfügbar“ statt Rohzuständen, Backup-Status auf Deutsch. Test `tests/test_design.py`.
-
-- Neue Seite **Routinen** und Direktzugriff auf den Startseiten. Die acht CCU-Regeln und zwölf Skripte zeigen Status und letzten bekannten Start, die letzten zwölf Start-Ereignisse stehen im Verlauf. Keine Schaltaktionen in der Übersicht.
-
-## 6.11.2-dev
-
-- Struktur: fünf wiederkehrende Kartenstile nach `shared/styles` verschoben. Beide Dashboards lösen vor und nach dem Schnitt identisch auf. Inventur und Prüfkriterien: `docs/dashboard-schnitt.md`.
+### Changed
 
 - Bad: Beide Tasterleuchten bilden das Nachtlicht. Bei ausgeschaltetem Hauptlicht nachts beide 5 %, tagsüber beide aus. Keine Farbvorgabe oder normale Lichtsteuerung durch HA. Freigabe und Zustände werden nach der Wartezeit erneut geprüft.
+- Neue Seite **Routinen** und Direktzugriff auf den Startseiten. Die acht CCU-Regeln und zwölf Skripte zeigen Status und letzten bekannten Start, die letzten zwölf Start-Ereignisse stehen im Verlauf. Keine Schaltaktionen in der Übersicht.
+- Struktur: fünf wiederkehrende Kartenstile nach `shared/styles` verschoben. Beide Dashboards lösen vor und nach dem Schnitt identisch auf. Inventur und Prüfkriterien: `docs/dashboard-schnitt.md`.
+- Gestaltung: Mindestschrift 12 px, Warn- und Fehlertöne aus dem Theme (Hell und Dunkel). Fehlende Werte auf System und Sicherheit zeigen „Nicht verfügbar“ statt Rohzuständen, Backup-Status auf Deutsch. Test `tests/test_design.py`.
 
 ## 6.11.1 – 2026-12-20
 
