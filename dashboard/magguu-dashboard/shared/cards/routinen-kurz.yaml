@@ -1,20 +1,9 @@
-type: custom:mushroom-template-card
+type: custom:button-card
 grid_options: {columns: full, rows: auto}
+template: routine_timeline_v1
 entity: sensor.magguu_routinen
-primary: Letzte Routinen
-secondary: |-
-  {%- set rows = state_attr(entity, 'eintraege') or [] -%}
-  {%- set recent = rows | selectattr('ts', 'gt', 0) | list -%}
-  {%- if not rows -%}Übersicht nicht verfügbar
-  {%- elif not recent -%}Noch keine Startzeit · Übersicht öffnen
-  {%- else -%}
-    {%- for row in recent[:2] -%}
-      {{ row.ts | timestamp_custom('%d.%m.%Y · %H:%M', true) }} · {{ row.name }}{{ '\n' if not loop.last else '' }}
-    {%- endfor -%}
-  {%- endif -%}
-multiline_secondary: true
-icon: mdi:timeline-clock-outline
-icon_color: purple
+name: Letzte Routinen
+variables:
+  limit: 3
+  never: false
 tap_action: {action: navigate, navigation_path: routinen}
-hold_action: {action: none}
-card_mod: !include ../styles/status.yaml

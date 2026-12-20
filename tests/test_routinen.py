@@ -10,6 +10,10 @@ import jinja2
 
 from validate import load_resolved, load_yaml
 
+import json
+import shutil
+import subprocess
+
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "dashboard/magguu-dashboard"
 PACKAGE = load_yaml(ROOT / "packages/magguu_dashboard.yaml")
@@ -18,8 +22,23 @@ SCRIPTS = {"script." + key for key in PACKAGE["script"]}
 GATE = "input_boolean.magguu_ccu_ersatz"
 T3 = "automation.ccu_ersatz_rollade_mitte_hoch_stopp_wandtaster_t3_kurz"
 T4 = "automation.ccu_ersatz_rollade_mitte_runter_stopp_wandtaster_t4_kurz"
+TEMPLATES = load_yaml(ROOT / "dashboard/magguu-dashboard/shared/templates/button_card.yaml")
 HIGH = "magguu_ccu_rollade_mitte_hoch"
 LOW = "magguu_ccu_rollade_mitte_runter"
+
+
+def run_js(template, states, variables, now_ms):
+    """Run a button-card JS template like button-card (function body) at a fixed time."""
+    body = template.strip()[3:-3]
+    script = (
+        "const [states, variables, now] = JSON.parse(process.argv[1]); Date.now = () => now;"
+        "const hass = {config: {time_zone: 'Europe/Berlin'}};"
+        f"const fn = new Function('states','variables','hass', {json.dumps(body)});"
+        "process.stdout.write(String(fn(states, variables, hass)));"
+    )
+    result = subprocess.run([shutil.which("node") or "node", "-e", script, json.dumps([states, variables, now_ms])],
+                            check=True, capture_output=True, text=True, timeout=30)
+    return result.stdout
 
 
 def timestamp(value, default=None):
@@ -135,27 +154,50 @@ class RoutineTests(unittest.TestCase):
             self.assertIn("navigation_path': 'routinen'", str(pages["overview"]))
             for section in pages["routinen"]["sections"][1:]:
                 for card in section["cards"]:
-                    self.assertIn(card["type"], ("heading", "markdown"))
-                    self.assertNotIn("tap_action", card)
+                    if card["type"] == "heading":
+                        continue
+                    for key in ("tap_action", "hold_action", "double_tap_action"):
+                        merged = card.get(key) or TEMPLATES[card.get("template", "routine_timeline_v1")].get(key)
+                        self.assertEqual(merged, {"action": "none"}, (card["type"], key))
 
-    def test_ui_local_time_empty_history_and_restart(self):
-        path = BASE / "shared/sections/routinen.yaml"
-        self.assertTrue(path.is_file())
-        sections = load_resolved(path, ROOT)
-        overview = load_yaml(BASE / "shared/cards/routinen-kurz.yaml")["secondary"]
-        content, history = [c["content"] for s in sections for c in s["cards"] if c["type"] == "markdown"]
-        self.assertIn("nicht verfügbar", self.render(overview))
+    def timeline(self, variables=None, now="2026-04-04T10:00:00+02:00"):
         self.rows()
-        self.assertIn("Keine Startzeit", self.render(content))
-        self.assertIn("Keine Starts", self.render(history))
-        self.s.put(T3, "on", id=HIGH, last_triggered="2026-04-03T22:20:00+00:00")
+        states = {k: {"state": v.state, "attributes": v.attributes} for k, v in self.s.items()}
+        return run_js(TEMPLATES["routine_timeline_v1"]["custom_fields"]["list"], states,
+                      {"source": "last", "limit": 0, "never": True, **(variables or {})}, timestamp(now) * 1000)
+
+    def test_timeline_groups_relative_times_and_never_started(self):
+        self.s.put(T3, "on", id=HIGH, last_triggered="2026-04-04T09:48:00+02:00")
+        self.s.put(T4, "on", id=LOW, last_triggered="2026-04-03T22:20:00+02:00")
+        self.s.put("script.magguu_gute_nacht", "off", last_triggered="2026-03-30T23:00:00+02:00")
         self.s.put(GATE, "off")
-        self.rows()
-        self.s.put("sensor.magguu_routinen_verlauf", "ready", starts=[{"ts": timestamp("2026-04-03T22:20:00+00:00"), "entity": T3}])
-        for text in (overview, content, history):
-            rendered = self.render(text)
-            self.assertIn("04.04.2026", rendered)
-            self.assertIn("00:20", rendered)
-            self.assertIn("Vier Rollläden hoch", rendered)
-            self.assertNotIn("erfolgreich", rendered.lower())
-        self.assertIn("Gesperrt", self.render(content))
+        out = self.timeline()
+        order = [out.index(x) for x in ("Heute", "Vier Rollläden hoch", "Gestern", "Vier Rollläden runter", "Älter", "Gute Nacht", "Noch nie gestartet")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("vor 12 Min", out)
+        self.assertIn("22:20", out)
+        self.assertIn("30.03. · 23:00", out)
+        self.assertIn("rt-warn\">Gesperrt", out)
+        self.assertIn("mdi:gesture-tap-button", out)
+        self.assertIn("<details", out)
+        self.assertNotIn("Keine Startzeit", out)
+        self.assertNotIn("erfolgreich", out.lower())
+        short = self.timeline({"limit": 3, "never": False})
+        self.assertEqual(short.count("rt-item"), 3)
+        self.assertNotIn("<details", short)
+
+    def test_timeline_cold_start_history_and_escaping(self):
+        out = self.timeline()
+        self.assertIn("Noch keine Routine gestartet", out)
+        self.assertIn("Noch nie gestartet (20)", out)
+        self.assertIn("Keine Starts aufgezeichnet", self.timeline({"source": "history"}))
+        self.s.put(T3, "on", id=HIGH)
+        self.s.put("sensor.magguu_routinen_verlauf", "x", starts=[
+            {"ts": timestamp("2026-04-04T09:00:00+02:00"), "entity": T3},
+            {"ts": timestamp("2026-04-04T09:30:00+02:00"), "entity": "automation.<b>weg"},
+        ])
+        hist = self.timeline({"source": "history"})
+        self.assertLess(hist.index("Zuordnung fehlt"), hist.index("Vier Rollläden hoch"))
+        self.assertNotIn("<b>", hist)
+        self.assertNotIn("rt-chip", hist)
+        self.assertIn("nicht verfügbar", run_js(TEMPLATES["routine_timeline_v1"]["custom_fields"]["list"], {}, {}, 0))

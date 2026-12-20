@@ -733,3 +733,111 @@ waste_event_v6:
             if(text.includes('glas')) return '#70d6c8';
             return '#79d98c';
           ]]]
+
+# Routinen als Zeitachse (Seite „Routinen“ und Startseite). Nur Anzeige: keine Aktion auf
+# einzelnen Einträgen. Quelle: sensor.magguu_routinen (eintraege) bzw. sensor.magguu_routinen_verlauf
+# (starts). Zeiten in der HA-Zeitzone; ein Start ist kein Erfolgsnachweis.
+routine_timeline_v1:
+  template: mag_card
+  triggers_update: all
+  show_icon: false
+  show_label: false
+  variables:
+    source: last
+    limit: 0
+    never: true
+  tap_action:
+    action: none
+  hold_action:
+    action: none
+  double_tap_action:
+    action: none
+  custom_fields:
+    list: |
+      [[[
+        const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+        const rows=states?.['sensor.magguu_routinen']?.attributes?.eintraege;
+        if(!Array.isArray(rows)) return '<div class="rt-empty">Übersicht nicht verfügbar</div>';
+        const tz=hass?.config?.time_zone||undefined;
+        const now=Date.now();
+        const day=t=>new Intl.DateTimeFormat('de-DE',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+        const clock=t=>new Intl.DateTimeFormat('de-DE',{timeZone:tz,hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+        const ago=t=>{const s=Math.max(0,Math.round((now-t)/1000));
+          if(s<60) return 'gerade eben'; if(s<3600) return `vor ${Math.floor(s/60)} Min`;
+          if(s<86400) return `vor ${Math.floor(s/3600)} Std`; const d=Math.floor(s/86400); return d===1?'vor 1 Tag':`vor ${d} Tagen`;};
+        const kind=r=>{const key=String(r?.key||''), rule=String(r?.regel||'');
+          if(key.startsWith('script.')) return rule.startsWith('Verwaltung')?'mdi:cog-outline':'mdi:script-text-outline';
+          return rule.includes('Sonnen')?'mdi:weather-sunset':'mdi:gesture-tap-button';};
+        const chip={'Aktiv':'ok','Läuft':'run','Bereit':'idle','Inaktiv':'off','Gesperrt':'warn','Nicht verfügbar':'err'};
+        const today=day(now), yesterday=day(now-86400000);
+        const item=(r,t,showChip)=>{
+          const status=String(r?.status||'Nicht verfügbar');
+          const when=t?`<span class="rt-ago">${ago(t)}</span><span class="rt-date">${day(t)===today||day(t)===yesterday?'':esc(day(t).slice(0,6))+' · '}${clock(t)}</span>`:'';
+          return `<div class="rt-item"><span class="rt-ico"><ha-icon icon="${kind(r)}"></ha-icon></span>
+            <span class="rt-main"><span class="rt-name">${esc(r?.name||'Zuordnung fehlt')}</span>
+            <span class="rt-sub">${esc(r?.raum||'')}${r?.regel?' · '+esc(r.regel):''}</span></span>
+            <span class="rt-side">${showChip?`<span class="rt-chip rt-${chip[status]||'err'}">${esc(status)}</span>`:''}${when}</span></div>`;};
+        let started=[], never=[];
+        if(variables?.source==='history'){
+          const starts=states?.['sensor.magguu_routinen_verlauf']?.attributes?.starts;
+          const byEntity=Object.fromEntries(rows.filter(r=>r?.entity).map(r=>[r.entity,r]));
+          started=(Array.isArray(starts)?starts:[]).map(s=>({r:byEntity[s?.entity]||{},t:Number(s?.ts)*1000}))
+            .filter(x=>Number.isFinite(x.t)&&x.t>0).sort((a,b)=>b.t-a.t);
+          if(!started.length) return '<div class="rt-empty">Keine Starts aufgezeichnet</div>';
+        } else {
+          started=rows.filter(r=>Number(r?.ts)>0).map(r=>({r,t:Number(r.ts)*1000})).sort((a,b)=>b.t-a.t);
+          never=rows.filter(r=>!(Number(r?.ts)>0));
+        }
+        const limit=Number(variables?.limit)||0;
+        if(limit) started=started.slice(0,limit);
+        const chips=variables?.source!=='history';
+        let html='', group='';
+        for(const x of started){
+          const d=day(x.t), g=d===today?'Heute':d===yesterday?'Gestern':'Älter';
+          if(g!==group){ html+=`<div class="rt-group">${g}</div>`; group=g; }
+          html+=item(x.r,x.t,chips);
+        }
+        if(!started.length) html+='<div class="rt-empty">Noch keine Routine gestartet</div>';
+        if(variables?.never!==false && never.length){
+          html+=`<details class="rt-never"><summary>Noch nie gestartet (${never.length})</summary>${never.map(r=>item(r,0,true)).join('')}</details>`;
+        }
+        return `<div class="rt">${html}</div>`;
+      ]]]
+  styles:
+    card:
+      - padding: 14px 14px 10px
+    grid:
+      - grid-template-areas: '"n" "list"'
+      - grid-template-columns: minmax(0, 1fr)
+      - grid-template-rows: min-content 1fr
+    name:
+      - justify-self: start
+      - font-size: 16px
+      - padding: 0 4px 4px
+    custom_fields:
+      list:
+        - justify-self: stretch
+        - min-width: 0
+  extra_styles: |
+    .rt{display:flex;flex-direction:column;gap:6px;text-align:left}
+    .rt-group{margin:8px 4px 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--secondary-text-color)}
+    .rt-item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:8px 10px;border-radius:16px;background:var(--mag-overlay, rgba(255,255,255,.04));border:1px solid var(--mag-overlay-border, rgba(255,255,255,.045))}
+    .rt-ico{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb, var(--primary-color) 16%, transparent);color:var(--primary-color)}
+    .rt-ico ha-icon{--mdc-icon-size:20px}
+    .rt-main{display:flex;flex-direction:column;min-width:0}
+    .rt-name{font-size:14px;font-weight:700;color:var(--primary-text-color);overflow-wrap:anywhere}
+    .rt-sub{font-size:12px;color:var(--secondary-text-color);overflow-wrap:anywhere}
+    .rt-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;white-space:nowrap}
+    .rt-ago{font-size:13px;font-weight:650;color:var(--primary-text-color)}
+    .rt-date{font-size:12px;color:var(--secondary-text-color)}
+    .rt-chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb, var(--rt-c) 18%, transparent);color:var(--rt-c)}
+    .rt-ok{--rt-c:var(--mag-accent-success, #79d98c)}
+    .rt-run{--rt-c:var(--primary-color)}
+    .rt-idle{--rt-c:var(--secondary-text-color)}
+    .rt-off{--rt-c:var(--secondary-text-color);opacity:.8}
+    .rt-warn{--rt-c:var(--mag-accent-warning, #ff9f43)}
+    .rt-err{--rt-c:var(--mag-accent-error, #ff6b6b)}
+    .rt-empty{padding:12px 4px;font-size:14px;color:var(--secondary-text-color)}
+    .rt-never{margin-top:8px}
+    .rt-never summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 4px;font-size:13px;font-weight:700;color:var(--secondary-text-color)}
+    .rt-never .rt-item{margin-top:6px}

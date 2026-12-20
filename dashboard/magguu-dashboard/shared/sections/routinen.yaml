@@ -7,48 +7,56 @@
       name: Routinen
       icon: mdi:timeline-clock-outline
       variables:
-        subtitle: Ein Start bestätigt keine Ausführung am Gerät.
+        subtitle: Was zuletzt gestartet wurde. Ein Start bestätigt keine Ausführung am Gerät.
         accent: '#a891ff'
     - !include ../navbar.yaml
 
 - type: grid
   column_span: 2
   cards:
+    - type: custom:mushroom-template-card
+      grid_options: {columns: full, rows: auto}
+      entity: input_boolean.magguu_ccu_ersatz
+      primary: CCU-Ersatz
+      secondary: >-
+        {% set gate = states(entity) %}
+        {{ 'Freigegeben · Taster und Nachtlicht über Home Assistant' if gate == 'on'
+           else 'Gesperrt · OpenCCU-Programme zuständig' if gate == 'off'
+           else 'Nicht verfügbar' }}
+      multiline_secondary: true
+      icon: >-
+        {{ 'mdi:check-decagram-outline' if is_state(entity, 'on') else 'mdi:lock-outline' if is_state(entity, 'off') else 'mdi:alert-circle-outline' }}
+      icon_color: >-
+        {{ 'green' if is_state(entity, 'on') else 'orange' if is_state(entity, 'off') else 'red' }}
+      tap_action: {action: none}
+      hold_action: {action: none}
+      double_tap_action: {action: none}
+      card_mod: !include ../styles/status.yaml
     - type: heading
       heading: Letzter Start je Routine
       heading_style: title
-    - type: markdown
+    - type: heading
+      heading: Neueste zuerst · Freigabe umschalten unter System
+      heading_style: subtitle
+    - type: custom:button-card
       grid_options: {columns: full, rows: auto}
-      card_mod: !include ../styles/panel.yaml
-      content: |-
-        {% set rows = state_attr('sensor.magguu_routinen', 'eintraege') or [] %}
-        **CCU-Ersatz · {{ {'on':'Freigegeben', 'off':'Gesperrt'}.get(states('input_boolean.magguu_ccu_ersatz'), 'Nicht verfügbar') }}**
-
-        {% if not rows %}Übersicht nicht verfügbar. Pakete nach dem Neustart prüfen.{% endif %}
-        {% for r in rows %}
-        ---
-
-        **{{ r.name }}** · {{ r.status }}<br>
-        {{ r.raum }} · {{ r.regel }}<br>
-        *{{ r.ts | timestamp_custom('%d.%m.%Y · %H:%M:%S', true) if r.ts > 0 else 'Keine Startzeit' }}*
-        {% endfor %}
+      template: routine_timeline_v1
+      entity: sensor.magguu_routinen
+      show_name: false
 
 - type: grid
   cards:
     - type: heading
       heading: Verlauf
       heading_style: title
-    - type: markdown
+    - type: heading
+      heading: Bis zu zwölf Starts, auch Wiederholungen
+      heading_style: subtitle
+    - type: custom:button-card
       grid_options: {columns: full, rows: auto}
-      card_mod: !include ../styles/panel.yaml
-      content: |-
-        {% set rows = state_attr('sensor.magguu_routinen', 'eintraege') or [] %}
-        {% set history = state_attr('sensor.magguu_routinen_verlauf', 'starts') or [] %}
-        {% if not history %}Keine Starts aufgezeichnet.{% endif %}
-        {% for item in history | sort(attribute='ts', reverse=true) %}
-        {% set row = rows | selectattr('entity', 'eq', item.entity) | first | default(none) %}
-        **{{ item.ts | timestamp_custom('%d.%m.%Y · %H:%M:%S', true) }}**<br>
-        {{ row.name if row else 'Zuordnung fehlt' }}
-
-        {% endfor %}
-        *Bis zu zwölf Starts, auch Wiederholungen. Ortszeit von Home Assistant.*
+      template: routine_timeline_v1
+      entity: sensor.magguu_routinen_verlauf
+      show_name: false
+      variables:
+        source: history
+        never: false

@@ -2,6 +2,8 @@
 
 ## 6.13.0-dev
 
+- Routinen als Zeitachse: Freigabe-Karte für den CCU-Ersatz, je Eintrag Symbol nach Art (Taster, Sonne, Skript), Raum und Regel, farbiger Status, relative Zeit mit Uhrzeit, Gruppen Heute/Gestern/Älter. Nie gestartete Einträge eingeklappt unter „Noch nie gestartet“. Startseite zeigt die letzten drei. Weiterhin ohne Aktionen auf den Einträgen.
+
 - Licht und Schalter in allen Räumen als kompakte Kacheln (Handy zwei Spalten): Tippen schaltet, Halten öffnet Helligkeit und Farbe, dezenter Helligkeitsbalken statt voller Schieberegler. Bestätigungen der Steckdosen gelten jetzt auch für Tipps auf das Symbol. Küchenlicht als Schalter-Kachel.
 - Bad: Hauptlicht (Schalter) und Nachtlicht (Leuchtringe, „Nachtlicht oben/unten“) getrennt, Hinweis „Nachtlicht automatisch“. Hue-Lampe und Hue-Gruppe nur sichtbar, solange das Hauptlicht an ist.
 - Heizungs-Kacheln ohne überlappendes Modus-Badge.

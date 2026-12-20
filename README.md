@@ -111,7 +111,7 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 
 ## Routinen
 
-Über **Routinen** oder **Letzte Routinen** auf der Startseite. Die Übersicht startet nichts. Sie zeigt für die acht CCU-Regeln und die zwölf Skripte Raum, Regel und letzten Start in HA-Ortszeit. Die neuesten stehen oben; fehlende oder ungültige Zeiten stehen hinten. **Bereit** heißt bei Skripten: gerade nicht in Ausführung. **Gesperrt** betrifft eingeschaltete Automationen bei ausgeschaltetem CCU-Ersatz, **Inaktiv** die separat deaktivierten. Bei fehlender Zuordnung oder unbekannter Freigabe steht **Nicht verfügbar**.
+Über **Routinen** oder **Letzte Routinen** auf der Startseite. Die Übersicht startet nichts. Sie zeigt für die acht CCU-Regeln und die zwölf Skripte Raum, Regel und letzten Start in HA-Ortszeit. Die neuesten stehen oben, gruppiert nach Heute, Gestern und Älter, mit relativer Zeit und Uhrzeit. Einträge ohne gültige Startzeit stehen eingeklappt unter **Noch nie gestartet**. Die Startseite zeigt die letzten drei. **Bereit** heißt bei Skripten: gerade nicht in Ausführung. **Gesperrt** betrifft eingeschaltete Automationen bei ausgeschaltetem CCU-Ersatz, **Inaktiv** die separat deaktivierten. Bei fehlender Zuordnung oder unbekannter Freigabe steht **Nicht verfügbar**.
 
 **Verlauf** sammelt ab Installation bis zu zwölf Starts, auch wiederholte. Grundlage sind `automation_triggered` und `script_started`, nicht die letzte Zustandsänderung. Der Sensor speichert nur Zeitpunkt und Entitätsverweis. Ohne restaurierte Daten oder vor geladener Zuordnung bleibt der Verlauf leer. Ein Start ist kein Nachweis für eine Schaltung oder deren Erfolg. Die Übersicht nennt die Regel, nicht einen geratenen Auslöser des letzten Laufs.
 
