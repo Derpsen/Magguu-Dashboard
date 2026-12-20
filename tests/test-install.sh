@@ -41,6 +41,8 @@ HA_CONFIG_DIR="$CONFIG_DIR" sh "$ROOT_DIR/install.sh"
 assert_file "$CONFIG_DIR/dashboard/magguu-dashboard/mobile/dashboard.yaml"
 assert_file "$CONFIG_DIR/dashboard/magguu-dashboard/tablet/dashboard.yaml"
 assert_file "$CONFIG_DIR/packages/magguu_dashboard.yaml"
+assert_file "$CONFIG_DIR/packages/magguu_ccu_ersatz.yaml"
+cmp "$ROOT_DIR/packages/magguu_ccu_ersatz.yaml" "$CONFIG_DIR/packages/magguu_ccu_ersatz.yaml"
 assert_file "$CONFIG_DIR/themes/magguu_midnight.yaml"
 assert_file "$CONFIG_DIR/magguu-dashboard-update.sh"
 test -x "$CONFIG_DIR/magguu-dashboard-update.sh"
@@ -161,6 +163,8 @@ fi
 
 backup_count="$(find "$CONFIG_DIR/backups" -type f -name outdated.marker | wc -l | tr -d ' ')"
 test "$backup_count" -eq 1
+# Every later install backs up the CCU package before it is replaced.
+test "$(find "$CONFIG_DIR/backups" -type f -name magguu_ccu_ersatz.yaml | wc -l | tr -d ' ')" -ge 1
 
 LOCK_DIR="$CONFIG_DIR/.magguu-dashboard-update.lockdir"
 LOCK_FILE="$CONFIG_DIR/.magguu-dashboard-update.lock"

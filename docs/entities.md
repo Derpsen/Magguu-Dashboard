@@ -112,6 +112,42 @@ Diese Liste ist die verbindliche Quelle für das Dashboard. Unbekannte Integrati
 - `light.sonstiges_sonstiges`
 - `binary_sensor.fernbedienung_batterie`
 
+## Homematic-Tasten (Ereignisse)
+
+Belegt durch eine Template-Abfrage in Home Assistant (2026-12-20): 40 echte Tasten, jede mit `press_short`, `press_long_start`, `press_long`, `press_long_release` im Attribut `event_type`. Verwendet von `packages/magguu_ccu_ersatz.yaml`. Die virtuellen Fernbedienungen der Zentrale (RCV-50) sind keine Tasten und fehlen hier bewusst.
+
+Wandtaster Esszimmer (HmIP-WRC6):
+
+- `event.esszimmer_esszimmer_wandtaster_ch1`
+- `event.esszimmer_esszimmer_wandtaster_ch2`
+- `event.esszimmer_esszimmer_wandtaster_ch3`
+- `event.esszimmer_esszimmer_wandtaster_ch4`
+- `event.esszimmer_esszimmer_wandtaster_ch5`
+- `event.esszimmer_esszimmer_wandtaster_ch6`
+
+Kinderzimmer Licht (HmIP-BSM, lokale Tasten):
+
+- `event.kinderzimmer_kinderzimmer_licht_ch1`
+- `event.kinderzimmer_kinderzimmer_licht_ch2`
+
+Badezimmer Licht (HmIP-BSL, lokale Tasten; heute ungenutzt):
+
+- `event.badezimmer_badezimmer_licht_ch1`
+- `event.badezimmer_badezimmer_licht_ch2`
+
+Fernbedienung (HmIP-RC8; heute ungenutzt):
+
+- `event.fernbedienung_ch1`
+- `event.fernbedienung_ch2`
+- `event.fernbedienung_ch3`
+- `event.fernbedienung_ch4`
+- `event.fernbedienung_ch5`
+- `event.fernbedienung_ch6`
+- `event.fernbedienung_ch7`
+- `event.fernbedienung_ch8`
+
+Die übrigen lokalen Aktortasten (BSM, BROLL) liefern ebenfalls Ereignisse; ihre IDs sind hier nicht übertragen und werden erst nach Export ergänzt.
+
 ## OpenCCU und Home Assistant
 
 - `sensor.openccu_servicemeldungen`
@@ -135,6 +171,7 @@ Diese Liste ist die verbindliche Quelle für das Dashboard. Unbekannte Integrati
 - `input_text.magguu_dashboard_update_status`
 - `input_datetime.magguu_dashboard_letzte_aktualisierung`
 - `input_boolean.magguu_ungesehen_bericht_offen`
+- `input_boolean.magguu_ccu_ersatz` (`packages/magguu_ccu_ersatz.yaml`)
 - `group.magguu_alle_lichter`
 - `script.magguu_dashboard_aktualisieren`
 - `script.magguu_ungesehen_bericht_anzeigen`

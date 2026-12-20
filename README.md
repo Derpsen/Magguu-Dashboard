@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.10.4-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.11.0-dev · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -102,6 +102,35 @@ Neues Release (nur von grünem `main`):
 **Optional (nur mit Git-Klon):** Im geklonten Repository `sh update.sh` (Fast-Forward, danach Backup und Neuinstallation). Auf Home Assistant OS ohne Klon ist dieser Weg nicht verfügbar.
 
 Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages liegen unter mehreren `/config`-Zielen; HACS verwaltet Frontend-JavaScript unter `www/community`. Installation und Updates laufen über die Skripte bzw. die System-Aktion oben.
+
+## CCU-Programme in Home Assistant
+
+`packages/magguu_ccu_ersatz.yaml` bildet die 11 OpenCCU-Programme als Automationen nach (Alias beginnt mit „CCU-Ersatz“). Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
+
+| Nr. | Auslöser | Aktion |
+|---|---|---|
+| 1 | Bad-Licht (`switch.badezimmer_badezimmer_licht`) wechselt auf Ein | Unterer Leuchtring (Kanal 12) rot, 100 % |
+| 2 | Sonnenaufgang, nur wenn Bad-Licht aus | Oberer Leuchtring (Kanal 8) aus |
+| 3 | Bad-Licht wechselt auf Aus, nach 1 s noch aus | Unterer Leuchtring rot, 5 %, Rampe 1 s |
+| 4 | Sonnenuntergang, nur wenn Bad-Licht aus | wie 3 |
+| 5 | Kinderzimmer Taste 2 lang | Kinderzimmer-Rollladen auf 100 % (offen) |
+| 6 | Kinderzimmer Taste 1 lang | Kinderzimmer-Rollladen auf 0 % (zu) |
+| 7 | Esszimmer-Wandtaster T1 kurz | Esszimmer-Licht aus |
+| 8 | Wandtaster T2 kurz | Licht Fenster 100 % |
+| 9 | Wandtaster T2 lang | Licht Fenster 50 % |
+| 10 | Wandtaster T3 kurz | Rollladen Mitte: fährt er, Stopp, sonst hoch |
+| 11 | Wandtaster T4 kurz | Rollladen Mitte: fährt er, Stopp, sonst runter |
+
+Lange Drücke lösen auf `press_long_start` aus, einmal pro Druck. Die Fernbedienung (RC8) und die Bad-Tasten sind nicht belegt.
+
+Umstellen und testen:
+
+1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
+2. Auf der System-Seite **CCU-Programme** einschalten.
+3. Prüfen: Wandtaster T1–T4 kurz und T2 lang, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (Ring unten rot hell) und aus (nach etwa 1 s Ring unten rot 5 %). T3 oder T4 während der Fahrt erneut drücken: Rollladen stoppt. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
+
+Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.
 
 ## Docs drift
 

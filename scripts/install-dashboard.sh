@@ -5,6 +5,7 @@ magguu_require_source_files() {
   for magguu_required in \
     dashboard/magguu-dashboard \
     packages/magguu_dashboard.yaml \
+    packages/magguu_ccu_ersatz.yaml \
     themes/magguu_midnight.yaml \
     update-ha.sh \
     scripts/install-dashboard.sh \
@@ -265,6 +266,7 @@ magguu_install_dashboard() {
   magguu_config_dir=$2
   magguu_dashboard_target="$magguu_config_dir/dashboard/magguu-dashboard"
   magguu_package_target="$magguu_config_dir/packages/magguu_dashboard.yaml"
+  magguu_ccu_package_target="$magguu_config_dir/packages/magguu_ccu_ersatz.yaml"
   magguu_theme_target="$magguu_config_dir/themes/magguu_midnight.yaml"
   magguu_updater_target="$magguu_config_dir/magguu-dashboard-update.sh"
   magguu_legacy_dashboard_target="$magguu_config_dir/dashboard/magguu-flux"
@@ -281,6 +283,7 @@ magguu_install_dashboard() {
 
   magguu_backup_if_exists "$magguu_dashboard_target" "$magguu_backup_dir"
   magguu_backup_if_exists "$magguu_package_target" "$magguu_backup_dir"
+  magguu_backup_if_exists "$magguu_ccu_package_target" "$magguu_backup_dir"
   magguu_backup_if_exists "$magguu_theme_target" "$magguu_backup_dir"
   magguu_backup_if_exists "$magguu_legacy_dashboard_target" "$magguu_backup_dir"
   magguu_backup_if_exists "$magguu_legacy_package_target" "$magguu_backup_dir"
@@ -298,6 +301,7 @@ magguu_install_dashboard() {
   rm -f "$magguu_legacy_package_target"
   cp -a "$magguu_source_dir/dashboard/magguu-dashboard" "$magguu_dashboard_target"
   cp -a "$magguu_source_dir/packages/magguu_dashboard.yaml" "$magguu_package_target"
+  cp -a "$magguu_source_dir/packages/magguu_ccu_ersatz.yaml" "$magguu_ccu_package_target"
   cp -a "$magguu_source_dir/themes/magguu_midnight.yaml" "$magguu_theme_target"
   cp -a "$magguu_source_dir/update-ha.sh" "$magguu_updater_target"
   chmod 755 "$magguu_updater_target"

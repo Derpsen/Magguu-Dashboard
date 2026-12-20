@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.10.4-dev` (`VERSION`, Sensor `magguu_dashboard_version`). Kein Tag.
+- Version `6.11.0-dev` (`VERSION`, Sensor `magguu_dashboard_version`). Letztes Release `v6.10.4` (Update-Pin); 6.11.0-dev ist noch nicht released.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -29,7 +29,8 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 ## Bekannte Grenzen
 
 - Nicht-Admins können `shell_command.magguu_dashboard_update` direkt aufrufen. Nicht in YAML schließbar. Marco hat einen Admin-User; die Karte muss nicht an eine User-ID gebunden werden, solange er keine ID ins Repo gibt.
-- Archiv-Download ist nicht per sha256 eines Release-Tags gepinnt. Dafür wären Releases nötig, und die brauchen Marcos Ja.
+- Neue Dateien und Paketänderungen erreichen HA über **Dashboard aktualisieren** erst mit einem neuen Release plus angehobenem Pin (README „Release-Pin“). Dashboard-Tags hat Marco für den Update-Pin freigegeben; MagguuUI-Tags nicht.
+- CCU-Ersatz (`packages/magguu_ccu_ersatz.yaml`): 10–30-ms-Rampen der CCU sind ohne `transition` umgesetzt (Integration rechnet Rampen in ganzen Sekunden). Programm 2 schaltet laut CCU-Screenshot den oberen Ring (Kanal 8) aus, das Nachtlicht läuft auf Kanal 12: offene Frage an Marco. Sonnenzeiten aus HA (Standort in HA), nicht aus der CCU.
 - `pipx run zizmor` in `quality.yml` hat keinen Hash-Pin (pipx kann das nicht; nur CI, gering).
 - flock im HA-Container unbestätigt. mkdir-Lock: kleine TOCTOU-Lücke, kein Owner-Token, nur wenn flock fehlt.
 - Update-Hinweis: unauthentifizierte GitHub-API (`releases/latest`, `target_commitish`), stündlich, bei Fehler `unbekannt`. Ein Release ohne `--target <volle sha>` liefert einen Branchnamen und damit `unbekannt`. Gibt es ein neueres Release, als in `/config` gepinnt ist, zeigt die Karte „Neues Release“, bis der Pin dort angehoben ist (README „Release-Pin“, Schritt 4).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.11.0-dev – 2026-12-20
+
+### Added
+
+- CCU-Programme in Home Assistant: neues Paket `packages/magguu_ccu_ersatz.yaml` mit 11 Automationen für die bisherigen OpenCCU-Programme (Bad-Nachtlicht am Leuchtring, Kinderzimmer-Rollladen, Esszimmer-Wandtaster). Alle hinter `input_boolean.magguu_ccu_ersatz` (Standard aus), damit nichts doppelt schaltet. Karte **CCU-Programme** auf der System-Seite. Der Installer kopiert und sichert das Paket. Tasten-IDs in `docs/entities.md`. Anleitung im README. Test `tests/test_ccu_ersatz.py`, `tests/test-install.sh`. Nicht im echten Home Assistant geprüft.
+- Version `6.11.0-dev`. Über **Dashboard aktualisieren** erst nach einem neuen Release (Update-Pin `v6.10.4`).
+
 ## Unreleased – CI
 
 ### Changed

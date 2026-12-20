@@ -1,0 +1,265 @@
+# CCU-Ersatz: die 11 OpenCCU-Programme als Home-Assistant-Automationen.
+# Direktverknüpfungen bleiben in der OpenCCU. Alles läuft nur, wenn
+# input_boolean.magguu_ccu_ersatz an ist (Standard aus), damit nichts doppelt
+# schaltet, solange die CCU-Programme noch aktiv sind. Umstellung und Test:
+# README.md, Abschnitt "CCU-Programme in Home Assistant".
+#
+# Tasten: Homematic(IP) Local liefert pro Taste eine event-Entität; jeder Druck
+# setzt einen neuen Zeitstempel und das Attribut event_type (press_short,
+# press_long_start, press_long, press_long_release). press_long wiederholt sich
+# beim Halten, deshalb lösen lange Drücke nur auf press_long_start aus (einmal
+# pro Druck). Die Prüfung "from_state vorhanden und nicht unavailable" verhindert,
+# dass ein wiederhergestellter Zustand nach einem Neustart als Druck zählt.
+#
+# BSL-Leuchtringe (Kanal 8 oben, Kanal 12 unten): Farbe über hs_color (rot =
+# [0, 100]), Helligkeit in Prozent, effect "ON" = COLOR_BEHAVIOUR ON (CB=1),
+# transition = Rampe in Sekunden. Ein turn_on ohne Einschaltdauer schaltet
+# dauerhaft (entspricht DV=31/DU=2).
+
+input_boolean:
+  # Kein `initial`: der Zustand übersteht Neustarts. Neu angelegt ist er aus.
+  magguu_ccu_ersatz:
+    name: CCU-Programme in Home Assistant
+    icon: mdi:swap-horizontal-circle-outline
+
+automation:
+  # 1. Bad – Hauptlicht Korrektur EIN (Badezimmer Licht:3 wechselt auf Ein)
+  #    CCU: Licht:12 sofort L=100, DV=31, DU=2, RTV=1, RTU=3 (10 ms), C=4 (rot), CB=1
+  - alias: CCU-Ersatz Bad Hauptlicht Korrektur EIN
+    id: magguu_ccu_bad_hauptlicht_korrektur_ein
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: switch.badezimmer_badezimmer_licht
+        from: "off"
+        to: "on"
+    condition:
+      - &ccu_ersatz_an
+        condition: state
+        entity_id: input_boolean.magguu_ccu_ersatz
+        state: "on"
+    action:
+      - action: light.turn_on
+        target:
+          entity_id: light.badezimmer_badezimmer_licht_ch12
+        data:
+          brightness_pct: 100
+          hs_color: [0, 100]
+          effect: "ON"
+
+  # 2. Bad – Nachtlicht aus bei Sonnenaufgang (täglich tagsüber zu Zeitpunkten)
+  #    CCU: Licht:8 sofort L=0, DV=31, DU=2, RTV=3, RTU=3 (30 ms), C=0, CB=0
+  #    Zusatzprüfung laut Programmhinweis: nicht, wenn das Hauptlicht an ist.
+  - alias: CCU-Ersatz Bad Nachtlicht aus bei Sonnenaufgang
+    id: magguu_ccu_bad_nachtlicht_aus_sonnenaufgang
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: sun
+        event: sunrise
+    condition:
+      - *ccu_ersatz_an
+      - &bad_hauptlicht_aus
+        condition: state
+        entity_id: switch.badezimmer_badezimmer_licht
+        state: "off"
+    action:
+      - action: light.turn_off
+        target:
+          entity_id: light.badezimmer_badezimmer_licht_ch8
+
+  # 3. Bad – Nachtlicht nach Ausschalten (Licht:3 wechselt auf Aus)
+  #    CCU: nach 1 s Licht:12 L=5, DV=31, DU=2, RTV=1, RTU=0 (1 s), C=4 (rot), CB=1
+  - alias: CCU-Ersatz Bad Nachtlicht nach Ausschalten
+    id: magguu_ccu_bad_nachtlicht_nach_ausschalten
+    mode: restart
+    trigger:
+      - platform: state
+        entity_id: switch.badezimmer_badezimmer_licht
+        from: "on"
+        to: "off"
+    condition:
+      - *ccu_ersatz_an
+    action:
+      - delay:
+          seconds: 1
+      # Wurde das Hauptlicht in dieser Sekunde wieder eingeschaltet, nichts tun.
+      - *bad_hauptlicht_aus
+      - &bad_nachtlicht_an
+        action: light.turn_on
+        target:
+          entity_id: light.badezimmer_badezimmer_licht_ch12
+        data:
+          brightness_pct: 5
+          hs_color: [0, 100]
+          effect: "ON"
+          transition: 1
+
+  # 4. Bad – Nachtlicht Start bei Sonnenuntergang (täglich nachts zu Zeitpunkten)
+  #    CCU: Licht:12 sofort L=5 (Rest wie 3). Nur, wenn das Hauptlicht aus ist.
+  - alias: CCU-Ersatz Bad Nachtlicht Start bei Sonnenuntergang
+    id: magguu_ccu_bad_nachtlicht_start_sonnenuntergang
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: sun
+        event: sunset
+    condition:
+      - *ccu_ersatz_an
+      - *bad_hauptlicht_aus
+    action:
+      - *bad_nachtlicht_an
+
+  # 5. Kinderzimmer Licht:2 lang -> Rollade Behanghöhe 100 % (offen)
+  - alias: CCU-Ersatz Kinderzimmer Rollade auf (Taste 2 lang)
+    id: magguu_ccu_kinderzimmer_rollade_auf
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.kinderzimmer_kinderzimmer_licht_ch2
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - &taste_lang
+        condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state != 'unavailable'
+             and trigger.to_state.attributes.event_type == 'press_long_start' }}
+    action:
+      - action: cover.set_cover_position
+        target:
+          entity_id: cover.kinderzimmer_kinderzimmer_rollade
+        data:
+          position: 100
+
+  # 6. Kinderzimmer Licht:1 lang -> Rollade Behanghöhe 0 % (zu)
+  - alias: CCU-Ersatz Kinderzimmer Rollade zu (Taste 1 lang)
+    id: magguu_ccu_kinderzimmer_rollade_zu
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.kinderzimmer_kinderzimmer_licht_ch1
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *taste_lang
+    action:
+      - action: cover.set_cover_position
+        target:
+          entity_id: cover.kinderzimmer_kinderzimmer_rollade
+        data:
+          position: 0
+
+  # 7. Esszimmer Wandtaster T1 kurz -> Esszimmer Licht aus
+  - alias: CCU-Ersatz Esszimmer Licht aus (Wandtaster T1 kurz)
+    id: magguu_ccu_esszimmer_licht_aus
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.esszimmer_esszimmer_wandtaster_ch1
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - &taste_kurz
+        condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state != 'unavailable'
+             and trigger.to_state.attributes.event_type == 'press_short' }}
+    action:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.esszimmer_esszimmer_licht
+
+  # 8. Esszimmer Wandtaster T2 kurz -> Licht Fenster (Hue) 100 %
+  - alias: CCU-Ersatz Licht Fenster 100 % (Wandtaster T2 kurz)
+    id: magguu_ccu_licht_fenster_100
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.esszimmer_esszimmer_wandtaster_ch2
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *taste_kurz
+    action:
+      - action: light.turn_on
+        target:
+          entity_id: light.wohnzimmer_licht_fenster
+        data:
+          brightness_pct: 100
+
+  # 9. Esszimmer Wandtaster T2 lang -> Licht Fenster (Hue) 50 %
+  - alias: CCU-Ersatz Licht Fenster 50 % (Wandtaster T2 lang)
+    id: magguu_ccu_licht_fenster_50
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.esszimmer_esszimmer_wandtaster_ch2
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *taste_lang
+    action:
+      - action: light.turn_on
+        target:
+          entity_id: light.wohnzimmer_licht_fenster
+        data:
+          brightness_pct: 50
+
+  # 10. Esszimmer Wandtaster T3 kurz -> Rollade Mitte hoch; fährt sie, Stopp
+  - alias: CCU-Ersatz Rollade Mitte hoch/Stopp (Wandtaster T3 kurz)
+    id: magguu_ccu_rollade_mitte_hoch
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.esszimmer_esszimmer_wandtaster_ch3
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *taste_kurz
+    action:
+      - if:
+          - &rollade_mitte_faehrt
+            condition: state
+            entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+            state: [opening, closing]
+        then:
+          - &rollade_mitte_stopp
+            action: cover.stop_cover
+            target:
+              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+        else:
+          - action: cover.open_cover
+            target:
+              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte
+
+  # 11. Esszimmer Wandtaster T4 kurz -> Rollade Mitte runter; fährt sie, Stopp
+  - alias: CCU-Ersatz Rollade Mitte runter/Stopp (Wandtaster T4 kurz)
+    id: magguu_ccu_rollade_mitte_runter
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.esszimmer_esszimmer_wandtaster_ch4
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *taste_kurz
+    action:
+      - if:
+          - *rollade_mitte_faehrt
+        then:
+          - *rollade_mitte_stopp
+        else:
+          - action: cover.close_cover
+            target:
+              entity_id: cover.wohnzimmer_wohnzimmer_rollade_mitte

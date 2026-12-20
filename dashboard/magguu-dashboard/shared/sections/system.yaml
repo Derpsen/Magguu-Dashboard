@@ -282,6 +282,27 @@
            else 'grey' }}
       tap_action: {action: more-info}
       card_mod: *status_card
+    # Schalter für packages/magguu_ccu_ersatz.yaml. Umschalten nur im
+    # Detaildialog, damit ein Tipp nicht versehentlich die Tasterregeln wechselt.
+    - type: custom:mushroom-template-card
+      grid_options:
+        columns: 12
+        rows: auto
+      entity: input_boolean.magguu_ccu_ersatz
+      primary: CCU-Programme
+      secondary: >-
+        {% if is_state(entity, 'on') %}
+          Home Assistant schaltet Taster und Nachtlicht
+        {% elif is_state(entity, 'off') %}
+          Aus · OpenCCU-Programme zuständig
+        {% else %}
+          Schalter nicht verfügbar
+        {% endif %}
+      multiline_secondary: true
+      icon: mdi:swap-horizontal-circle-outline
+      icon_color: "{{ 'green' if is_state(entity, 'on') else 'grey' }}"
+      tap_action: {action: more-info}
+      card_mod: *status_card
     - type: custom:mushroom-template-card
       grid_options:
         columns: 12
