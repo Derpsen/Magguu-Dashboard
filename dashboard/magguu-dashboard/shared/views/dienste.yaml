@@ -22,28 +22,28 @@ sections:
           accent: '#6cf2ff'
       - !include ../navbar.yaml
 
+  # Immer sichtbar: Zustandsbedingungen auf fehlende Entitäten sind im Frontend nicht verlässlich
+  # (6.13.0 live: Seite blieb leer). Der Text wird serverseitig aus states() berechnet.
   - type: grid
     column_span: 2
-    visibility:
-      - condition: state
-        entity: sensor.magguu_website_status
-        state: [unknown, unavailable]
-      - condition: state
-        entity: sensor.magguu_bot_status
-        state: [unknown, unavailable]
-      - condition: state
-        entity: sensor.magguu_bot_letzter_deploy
-        state: [unknown, unavailable]
-      - condition: state
-        entity: sensor.magguu_website_letzter_deploy
-        state: [unknown, unavailable]
     cards:
       - type: custom:mushroom-template-card
         grid_options:
           columns: full
           rows: auto
-        primary: Noch nicht eingerichtet
-        secondary: Optionales Paket für Website, Bot und Deploys. Einrichtung in docs/optional/magguu_dienste.yaml im Repository.
+        primary: >-
+          {% set n = namespace(on=0) %}
+          {% for e in ['sensor.magguu_website_status', 'sensor.magguu_bot_status', 'sensor.magguu_bot_letzter_deploy', 'sensor.magguu_website_letzter_deploy'] %}
+            {% if states(e) not in ['unknown', 'unavailable'] %}{% set n.on = n.on + 1 %}{% endif %}
+          {% endfor %}
+          {{ 'Noch nicht eingerichtet' if n.on == 0 else 'Dienste eingerichtet' }}
+        secondary: >-
+          {% set n = namespace(on=0) %}
+          {% for e in ['sensor.magguu_website_status', 'sensor.magguu_bot_status', 'sensor.magguu_bot_letzter_deploy', 'sensor.magguu_website_letzter_deploy'] %}
+            {% if states(e) not in ['unknown', 'unavailable'] %}{% set n.on = n.on + 1 %}{% endif %}
+          {% endfor %}
+          {{ 'Optionales Paket für Website, Bot und Deploys. Einrichtung in docs/optional/magguu_dienste.yaml im Repository.'
+             if n.on == 0 else n.on ~ ' von 4 Sensoren liefern Werte.' }}
         multiline_secondary: true
         icon: mdi:information-outline
         icon_color: grey

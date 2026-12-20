@@ -17,6 +17,8 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Verhalten, das weiter gilt
 
+- 6.13.0 live: `let html` im Routinen-Template brach mit ButtonCardJSTemplateError (button-card übergibt `html` als Parameter). Sichtbarkeitsbedingungen `state`/`state_not` auf fehlende Entitäten blendeten im Live-Frontend auch den Dienste-Hinweis aus; Hinweise, die bei fehlendem Paket erscheinen sollen, ohne visibility und mit Jinja-Text bauen.
+
 - Gestaltung ab 6.13.0: Licht und Schalter in Räumen als kompakte Tiles (`columns: 6`, Tippen schaltet, Halten = more-info, `icon_tap_action` = `tap_action` inkl. Bestätigung), Stil `shared/styles/light.yaml`. Routinen über `routine_timeline_v1` (button-card, nur Anzeige). Deutsche Zahlen mit Komma. Tests: `tests/test_design.py`.
 
 Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.

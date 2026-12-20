@@ -33,8 +33,8 @@ def run_js(template, states, variables, now_ms):
     script = (
         "const [states, variables, now] = JSON.parse(process.argv[1]); Date.now = () => now;"
         "const hass = {config: {time_zone: 'Europe/Berlin'}};"
-        f"const fn = new Function('states','variables','hass', {json.dumps(body)});"
-        "process.stdout.write(String(fn(states, variables, hass)));"
+        f"const fn = new Function('hass','states','entity','user','variables','html','helpers', {json.dumps(body)});"
+        "process.stdout.write(String(fn(hass, states, undefined, {}, variables, () => '', {})));"
     )
     result = subprocess.run([shutil.which("node") or "node", "-e", script, json.dumps([states, variables, now_ms])],
                             check=True, capture_output=True, text=True, timeout=30)

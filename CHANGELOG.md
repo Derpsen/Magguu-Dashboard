@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.13.1 – 2026-12-20
+
+### Fixed
+
+- Routinen-Karten (Seite und Startseite) zeigten live „ButtonCardJSTemplateError“: Das Template deklarierte `html` neu, das button-card bereits als Parameter übergibt. Neuer Test `tests/test_button_card_js.py` kompiliert jedes `[[[ ]]]`-Template mit den Parametern von button-card und verbietet deren Neudeklaration.
+- Dienste ohne Paket: Der Hinweis ist jetzt immer sichtbar und berechnet seinen Text selbst; vorher blendeten die Sichtbarkeitsbedingungen auf fehlende Sensoren auch ihn aus.
+- Rollladen-Regler in allen Räumen im ruhigen Blau-Grau statt kräftigem Blau.
+
 ## 6.13.0 – 2026-12-20
 
 ### Changed

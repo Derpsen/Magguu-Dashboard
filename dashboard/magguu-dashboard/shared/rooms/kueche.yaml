@@ -56,6 +56,7 @@ sections:
         grid_options:
           columns: full
         entity: cover.kuche_kuche_rollade
+        color: blue-grey
         name: Rollladen Küche
         features:
           - type: cover-open-close

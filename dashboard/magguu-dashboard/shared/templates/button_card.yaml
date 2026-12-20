@@ -764,17 +764,17 @@ routine_timeline_v1:
         const limit=Number(variables?.limit)||0;
         if(limit) started=started.slice(0,limit);
         const chips=variables?.source!=='history';
-        let html='', group='';
+        let out='', group='';
         for(const x of started){
           const d=day(x.t), g=d===today?'Heute':d===yesterday?'Gestern':'Älter';
-          if(g!==group){ html+=`<div class="rt-group">${g}</div>`; group=g; }
-          html+=item(x.r,x.t,chips);
+          if(g!==group){ out+=`<div class="rt-group">${g}</div>`; group=g; }
+          out+=item(x.r,x.t,chips);
         }
-        if(!started.length) html+='<div class="rt-empty">Noch keine Routine gestartet</div>';
+        if(!started.length) out+='<div class="rt-empty">Noch keine Routine gestartet</div>';
         if(variables?.never!==false && never.length){
-          html+=`<details class="rt-never"><summary>Noch nie gestartet (${never.length})</summary>${never.map(r=>item(r,0,true)).join('')}</details>`;
+          out+=`<details class="rt-never"><summary>Noch nie gestartet (${never.length})</summary>${never.map(r=>item(r,0,true)).join('')}</details>`;
         }
-        return `<div class="rt">${html}</div>`;
+        return `<div class="rt">${out}</div>`;
       ]]]
   styles:
     card:

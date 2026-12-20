@@ -100,6 +100,7 @@ sections:
         grid_options:
           columns: full
         entity: cover.kinderzimmer_kinderzimmer_rollade
+        color: blue-grey
         name: Rollladen Kinderzimmer
         features:
           - type: cover-open-close

@@ -114,6 +114,7 @@ sections:
         grid_options:
           columns: full
         entity: cover.schlafzimmer_schlafzimmer_rollade_links
+        color: blue-grey
         name: Rollladen links
         features:
           - type: cover-open-close
@@ -123,6 +124,7 @@ sections:
         grid_options:
           columns: full
         entity: cover.schlafzimmer_schlafzimmer_rollade_rechts
+        color: blue-grey
         name: Rollladen rechts
         features:
           - type: cover-open-close

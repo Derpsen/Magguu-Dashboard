@@ -177,11 +177,19 @@ class PlaceholderTests(unittest.TestCase):
         view = load_resolved(SHARED / "views/dienste.yaml", ROOT)
         text = str(view)
         self.assertNotIn("Nicht eingerichtet oder nicht erreichbar", text)
-        notices = [s for s in view["sections"] if "Optionales Paket" in str(s)]
+        notices = [s for s in view["sections"] if "Noch nicht eingerichtet" in str(s)]
         self.assertEqual(len(notices), 1)
-        conds = notices[0]["visibility"]
-        self.assertEqual({c["entity"] for c in conds}, set(self.SERVICES))
-        self.assertTrue(all(c["state"] == ["unknown", "unavailable"] for c in conds))
+        # 6.13.1 live: Zustandsbedingungen auf fehlende Entitäten blendeten auch den Hinweis aus.
+        # Der Hinweis ist daher immer sichtbar und rechnet seinen Text serverseitig.
+        self.assertNotIn("visibility", notices[0])
+        card = notices[0]["cards"][0]
+        env = jinja2.Environment()
+        for known, expected in ((set(), "Noch nicht eingerichtet"), ({"sensor.magguu_bot_status"}, "1 von 4")):
+            env.globals.update(states=lambda e, k=known: "ok" if e in k else "unknown")
+            text = env.from_string(card["primary"] + " " + card["secondary"]).render().strip()
+            self.assertIn(expected, text)
+        for entity in self.SERVICES:
+            self.assertIn(entity, card["secondary"])
         for section in view["sections"][1:]:
             if section is notices[0]:
                 continue
@@ -225,3 +233,8 @@ class HomeLayoutTests(unittest.TestCase):
         self.assertEqual(len(rooms), 1)
         self.assertEqual(rooms[0]["columns"], 2)
         self.assertEqual(len(rooms[0]["cards"]), 4)
+
+    def test_cover_sliders_use_the_calm_style(self):
+        for _, card in room_tiles():
+            if card["entity"].startswith("cover."):
+                self.assertEqual(card.get("color"), "blue-grey", card["entity"])

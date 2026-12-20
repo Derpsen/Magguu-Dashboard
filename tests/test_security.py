@@ -28,8 +28,9 @@ def run_template(template: str, entity: dict, variables: dict | None = None, sta
     """Run a button-card JS template the way button-card does (function body)."""
     script = (
         "const [entity, variables, states] = JSON.parse(process.argv[1]);"
-        f"const fn = new Function('entity','variables','states', {json.dumps(js_body(template))});"
-        "process.stdout.write(String(fn(entity, variables, states)));"
+        # Same parameter list as button-card v7: redeclaring one of them must fail here too.
+        f"const fn = new Function('hass','states','entity','user','variables','html','helpers', {json.dumps(js_body(template))});"
+        "process.stdout.write(String(fn({}, states, entity, {}, variables, () => '', {})));"
     )
     result = subprocess.run(
         ["node", "-e", script, json.dumps([entity, variables or {}, states or {}])],
