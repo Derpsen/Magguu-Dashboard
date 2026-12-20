@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.14.0-dev` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.11.1`, kein automatisches Ausrollen von main.
+- Version `6.14.0` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.11.1`, kein automatisches Ausrollen von main.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -16,6 +16,8 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 - `sensor.magguu_routinen` löst die acht Automationen über `attributes.id` auf. Nur T3/T4 haben belegte Bestandsnamen als Fallback. Ein Skript im Zustand off ist bereit, nicht deaktiviert. `last_triggered` ist kein Erfolg. `sensor.magguu_routinen_verlauf` sammelt nur Startzeit und Entitätsverweis für zwölf Starts; Wiederherstellung in HA live ungeprüft.
 
 ## Verhalten, das weiter gilt
+
+- Gestaltungssystem ab 6.14.0 in `docs/design.md` (Seitenfarben, Symbole, Zustandstexte, Einheiten mit geschütztem Leerzeichen). View-Dateien sind nach der unteren Navigation nummeriert; der Installer ersetzt den Dashboard-Ordner komplett, alte Dateinamen bleiben nicht liegen.
 
 - 6.13.0 live: `let html` im Routinen-Template brach mit ButtonCardJSTemplateError (button-card übergibt `html` als Parameter). Sichtbarkeitsbedingungen `state`/`state_not` auf fehlende Entitäten blendeten im Live-Frontend auch den Dienste-Hinweis aus; Hinweise, die bei fehlendem Paket erscheinen sollen, ohne visibility und mit Jinja-Text bauen.
 
