@@ -28,17 +28,21 @@ sections:
         heading: Beleuchtung
         heading_style: title
       - type: heading
-        heading: Küchenlicht direkt schalten
+        heading: Tippen schaltet
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
         entity: switch.kuche_kuche_licht
         name: Küchenlicht
         icon: mdi:ceiling-light
-        features:
-          - type: toggle
-        card_mod: &detail_card !include ../styles/control.yaml
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -56,4 +60,4 @@ sections:
         features:
           - type: cover-open-close
           - type: cover-position
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml

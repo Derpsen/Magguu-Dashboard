@@ -62,3 +62,53 @@ class DesignTests(unittest.TestCase):
                 self.assertFalse(any(m in out for m in MISSING), (name, card.get("primary"), out))
                 self.assertNotRegex(out, r"^\s*(%|ms|geöffnet)")
         self.assertGreaterEqual(checked, 10)
+
+
+def room_tiles():
+    for path in sorted((SHARED / "rooms").glob("*.yaml")):
+        for card in cards(load_resolved(path, ROOT)):
+            if card.get("type") == "tile":
+                yield path.stem, card
+
+
+class ControlTileTests(unittest.TestCase):
+    def test_lights_and_switches_are_compact_toggle_tiles(self):
+        seen = 0
+        for room, card in room_tiles():
+            if card["entity"].split(".")[0] not in ("light", "switch"):
+                continue
+            seen += 1
+            where = (room, card["entity"])
+            self.assertNotIn("features", card, where)
+            self.assertEqual(card["grid_options"], {"columns": 6}, where)
+            self.assertEqual(card["tap_action"]["action"], "toggle", where)
+            self.assertEqual(card["icon_tap_action"], card["tap_action"], where)
+            self.assertEqual(card["hold_action"], {"action": "more-info"}, where)
+        self.assertGreaterEqual(seen, 20)
+
+    def test_switch_confirmations_cover_icon_taps(self):
+        confirmed = [c for _, c in room_tiles() if "confirmation" in c.get("tap_action", {})]
+        self.assertEqual(len(confirmed), 2)
+        for card in confirmed:
+            self.assertIn("confirmation", card["icon_tap_action"])
+
+    def test_bath_separates_main_and_night_light(self):
+        bath = load_resolved(SHARED / "rooms/badezimmer.yaml", ROOT)
+        names = {c["entity"]: c.get("name") for c in cards(bath) if c.get("type") == "tile"}
+        self.assertEqual(names["light.badezimmer_badezimmer_licht_ch8"], "Nachtlicht oben")
+        self.assertEqual(names["light.badezimmer_badezimmer_licht_ch12"], "Nachtlicht unten")
+        self.assertEqual(names["switch.badezimmer_badezimmer_licht"], "Hauptlicht")
+        text = str(bath)
+        self.assertIn("Nachtlicht automatisch", text)
+        self.assertNotIn("Farblicht", text)
+        group = next(c for c in cards(bath) if c.get("entity") == "light.badezimmer_badezimmer")
+        self.assertIn({"condition": "state", "entity": "switch.badezimmer_badezimmer_licht", "state": "on"},
+                      group["visibility"])
+
+    def test_climate_tiles_hide_the_overlapping_badge(self):
+        tiles = [c for _, c in room_tiles() if c["entity"].startswith("climate.")]
+        tiles += [c for c in cards(load_resolved(SHARED / "sections/klima.yaml", ROOT))
+                  if c.get("type") == "tile" and c["entity"].startswith("climate.")]
+        self.assertGreaterEqual(len(tiles), 10)
+        for card in tiles:
+            self.assertIn("ha-tile-badge", str(card["card_mod"]), card["entity"])

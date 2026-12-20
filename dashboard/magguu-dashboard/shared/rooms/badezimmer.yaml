@@ -27,64 +27,97 @@ sections:
   - type: grid
     cards:
       - type: heading
-        heading: Beleuchtung
+        heading: Hauptlicht
         heading_style: title
       - type: heading
-        heading: Gruppen und Farblicht dimmen
+        heading: Schalter versorgt auch die Hue-Lampe
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
-        entity: light.badezimmer_badezimmer
-        name: Badezimmer gesamt
-        icon: mdi:lightbulb-group-outline
-        color: amber
-        features:
-          - type: light-brightness
-        card_mod: &detail_card !include ../styles/control.yaml
-      - type: tile
-        grid_options:
-          columns: full
-        entity: light.badezimmer_licht_bad
-        visibility:
-          - condition: state
-            entity: light.badezimmer_licht_bad
-            state_not: [unknown, unavailable]
-        name: Hue Licht Bad
-        icon: mdi:ceiling-light
-        color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
-      - type: tile
-        grid_options:
-          columns: full
-        entity: light.badezimmer_badezimmer_licht_ch8
-        name: Farblicht oben
-        icon: mdi:led-strip-variant
-        color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
-      - type: tile
-        grid_options:
-          columns: full
-        entity: light.badezimmer_badezimmer_licht_ch12
-        name: Farblicht unten
-        icon: mdi:led-strip-variant
-        color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
-      - type: tile
-        grid_options:
-          columns: full
         entity: switch.badezimmer_badezimmer_licht
         name: Hauptlicht
         icon: mdi:ceiling-light
-        features:
-          - type: toggle
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
+        entity: light.badezimmer_licht_bad
+        visibility:
+          - condition: state
+            entity: switch.badezimmer_badezimmer_licht
+            state: "on"
+          - condition: state
+            entity: light.badezimmer_licht_bad
+            state_not: [unknown, unavailable]
+        name: Hue-Lampe
+        icon: mdi:ceiling-light
+        color: amber
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
+        entity: light.badezimmer_badezimmer
+        visibility:
+          - condition: state
+            entity: switch.badezimmer_badezimmer_licht
+            state: "on"
+        name: Hue-Gruppe Bad
+        icon: mdi:lightbulb-group-outline
+        color: amber
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: heading
+        heading: Nachtlicht
+        heading_style: title
+      - type: heading
+        heading: Nachtlicht automatisch · bei Hauptlicht aus nachts 5 %
+        heading_style: subtitle
+      - type: tile
+        entity: light.badezimmer_badezimmer_licht_ch8
+        name: Nachtlicht oben
+        icon: mdi:led-strip-variant
+        color: amber
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
+        entity: light.badezimmer_badezimmer_licht_ch12
+        name: Nachtlicht unten
+        icon: mdi:led-strip-variant
+        color: amber
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -101,7 +134,7 @@ sections:
         name: Badezimmer
         features:
           - type: target-temperature
-        card_mod: *detail_card
+        card_mod: !include ../styles/climate.yaml
       - type: custom:mini-graph-card
         name: Temperatur · 48 Stunden
         hours_to_show: 48
@@ -110,4 +143,4 @@ sections:
         show: {labels: true, legend: false, fill: fade}
         entities:
           - sensor.magguu_badezimmer_temperatur_c
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml

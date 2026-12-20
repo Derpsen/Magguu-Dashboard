@@ -1,0 +1,22 @@
+# Kompakte Schalt-Kachel: Tippen schaltet, Halten öffnet Helligkeit und Farbe.
+# Dezenter Helligkeitsbalken nur bei Lichtern mit Helligkeit (card_mod-Template).
+style: |
+  ha-card {
+    border-radius: var(--mag-radius-card, 24px);
+    background: var(--mag-surface, rgba(24,25,39,.94));
+    border: 1px solid var(--mag-border, rgba(255,255,255,.06));
+    box-shadow: var(--mag-shadow-card, none);
+    position: relative;
+  }
+  {% set b = state_attr(config.entity, 'brightness') %}
+  ha-card::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    bottom: 6px;
+    height: 3px;
+    border-radius: 3px;
+    width: calc((100% - 28px) * {{ ((b | float(0)) / 255) | round(3) }});
+    background: color-mix(in srgb, var(--state-light-active-color, #ffd166) 72%, transparent);
+    {% if b is none %}display: none;{% endif %}
+  }

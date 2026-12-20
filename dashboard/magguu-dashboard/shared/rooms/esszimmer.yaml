@@ -30,28 +30,36 @@ sections:
         heading: Beleuchtung
         heading_style: title
       - type: heading
-        heading: Helligkeit direkt anpassen
+        heading: Tippen schaltet · Halten für Helligkeit und Farbe
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
         entity: light.esszimmer_esszimmer
         name: Esszimmer gesamt
         icon: mdi:lightbulb-group-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: &detail_card !include ../styles/detail.yaml
-      - type: tile
         grid_options:
-          columns: full
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
         entity: light.esszimmer_signe_gradient
         name: Signe Gradient
         icon: mdi:floor-lamp
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -68,7 +76,7 @@ sections:
         name: Esszimmer
         features:
           - type: target-temperature
-        card_mod: *detail_card
+        card_mod: !include ../styles/climate.yaml
       - type: custom:mini-graph-card
         name: Temperatur · 48 Stunden
         hours_to_show: 48
@@ -77,4 +85,4 @@ sections:
         show: {labels: true, legend: false, fill: fade}
         entities:
           - sensor.magguu_esszimmer_temperatur_c
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml

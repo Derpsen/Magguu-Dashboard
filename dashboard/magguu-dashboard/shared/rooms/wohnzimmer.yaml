@@ -31,56 +31,92 @@ sections:
         heading: Beleuchtung
         heading_style: title
       - type: heading
-        heading: Gruppen und Akzentlichter dimmen
+        heading: Tippen schaltet · Halten für Helligkeit und Farbe
         heading_style: subtitle
       - type: tile
         entity: light.wohnzimmer_wohnzimmer
         name: Gesamt
         icon: mdi:lightbulb-group-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: &detail_card !include ../styles/control.yaml
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.wohnzimmer_licht_sideboard
         name: Sideboard
         icon: mdi:lamps-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.wohnzimmer_licht_fenster
         name: Fensterlicht
         icon: mdi:window-open-variant
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.wohnzimmer_hue_play_links
         name: Hue Play links
         icon: mdi:wall-sconce-flat
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.wohnzimmer_hue_play_rechts
         name: Hue Play rechts
         icon: mdi:wall-sconce-flat
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.computerbereich
         name: PC-Bereich
         icon: mdi:monitor-dashboard
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         entity: light.sonstiges_festavia_string_lights
         visibility:
@@ -90,9 +126,15 @@ sections:
         name: Festavia
         icon: mdi:string-lights
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -109,7 +151,7 @@ sections:
         name: Wohnzimmer
         features:
           - type: target-temperature
-        card_mod: *detail_card
+        card_mod: !include ../styles/climate.yaml
       - type: custom:mini-graph-card
         name: Temperatur · 48 Stunden
         hours_to_show: 48
@@ -118,7 +160,7 @@ sections:
         show: {labels: true, legend: false, fill: fade}
         entities:
           - sensor.magguu_wohnzimmer_temperatur_c
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml
 
   - type: grid
     cards:
@@ -162,34 +204,42 @@ sections:
         heading: Medien & Geräte
         heading_style: title
       - type: heading
-        heading: Steckdosen mit Sicherheitsabfrage
+        heading: Steckdosen mit Sicherheitsabfrage · Halten für Details
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
         entity: switch.wohnzimmer_wohnzimmer_fernseher
         name: Fernseher
         icon: mdi:television
+        grid_options:
+          columns: 6
         tap_action:
           action: toggle
           confirmation:
             text: Fernseher-Steckdose wirklich umschalten?
-        features:
-          - type: toggle
-        card_mod: *detail_card
+        icon_tap_action:
+          action: toggle
+          confirmation:
+            text: Fernseher-Steckdose wirklich umschalten?
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
-        grid_options:
-          columns: full
         entity: switch.wohnzimmer_wohnzimmer_computer
         name: Computer
         icon: mdi:desktop-tower-monitor
+        grid_options:
+          columns: 6
         tap_action:
           action: toggle
           confirmation:
             text: Computer-Steckdose wirklich umschalten?
-        features:
-          - type: toggle
-        card_mod: *detail_card
+        icon_tap_action:
+          action: toggle
+          confirmation:
+            text: Computer-Steckdose wirklich umschalten?
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
       - type: tile
         grid_options:
           columns: full

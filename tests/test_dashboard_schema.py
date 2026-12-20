@@ -308,8 +308,8 @@ class DashboardSchemaTest(unittest.TestCase):
         self.assertGreaterEqual(seen, 4)
 
     def test_tiles_carry_the_matching_feature(self) -> None:
-        """Dimmer, Rollladen-Position und Zieltemperatur direkt auf der Kachel (Tile-Features)."""
-        wanted = {"light.": "light-brightness", "climate.": "target-temperature", "cover.": "cover-position"}
+        """Rollladen-Position und Zieltemperatur direkt auf der Kachel; Licht dimmt per Halten (tests/test_design.py)."""
+        wanted = {"climate.": "target-temperature", "cover.": "cover-position"}
         shared = REPO_ROOT / "dashboard" / "magguu-dashboard" / "shared"
         checked = 0
         for path in list((shared / "rooms").glob("*.yaml")) + list((shared / "sections").glob("*.yaml")):
@@ -321,7 +321,7 @@ class DashboardSchemaTest(unittest.TestCase):
                         checked += 1
                         types = [f.get("type") for f in card.get("features", [])]
                         self.assertIn(feature, types, f"{path.name}: {card['entity']}")
-        self.assertGreater(checked, 20)
+        self.assertGreater(checked, 15)
 
     def test_unreachable_list_reads_the_single_source_sensor(self) -> None:
         system = load_resolved(REPO_ROOT / "dashboard" / "magguu-dashboard" / "shared" / "sections" / "system.yaml", REPO_ROOT)

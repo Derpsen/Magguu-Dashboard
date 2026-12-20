@@ -31,38 +31,50 @@ sections:
         heading: Beleuchtung
         heading_style: title
       - type: heading
-        heading: Raum- und Bettlichter dimmen
+        heading: Tippen schaltet · Halten für Helligkeit
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
         entity: light.schlafzimmer_schlafzimmer
         name: Schlafzimmer gesamt
         icon: mdi:lightbulb-group-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: &detail_card !include ../styles/detail.yaml
-      - type: tile
         grid_options:
-          columns: full
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
         entity: light.schlafzimmer_bett_links
         name: Bett links
         icon: mdi:lamp-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
-      - type: tile
         grid_options:
-          columns: full
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
         entity: light.schlafzimmer_bett_rechts
         name: Bett rechts
         icon: mdi:lamp-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -79,7 +91,7 @@ sections:
         name: Schlafzimmer
         features:
           - type: target-temperature
-        card_mod: *detail_card
+        card_mod: !include ../styles/climate.yaml
       - type: custom:mini-graph-card
         name: Temperatur · 48 Stunden
         hours_to_show: 48
@@ -88,7 +100,7 @@ sections:
         show: {labels: true, legend: false, fill: fade}
         entities:
           - sensor.magguu_schlafzimmer_temperatur_c
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml
 
   - type: grid
     cards:

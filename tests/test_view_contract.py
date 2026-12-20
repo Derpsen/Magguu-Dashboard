@@ -7,7 +7,8 @@ from validate import load_resolved
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "dashboard/magguu-dashboard"
 PATHS = "overview raeume klima system kalender sicherheit medien energie dienste wohnzimmer esszimmer kueche badezimmer schlafzimmer kinderzimmer".split()
-CONFIRMS = dict(overview=11, raeume=7, system=1, sicherheit=1, medien=4, wohnzimmer=2)
+# Wohnzimmer 6.13.0: Bestätigung auch beim Tipp aufs Symbol (2 Steckdosen x Karte/Symbol).
+CONFIRMS = dict(overview=11, raeume=7, system=1, sicherheit=1, medien=4, wohnzimmer=4)
 
 
 def nodes(item):

@@ -66,16 +66,7 @@
       name: Wohnzimmer
       features:
         - type: target-temperature
-      card_mod: &climate_card
-        style: |
-          ha-card {
-            min-height: 138px;
-            padding: 8px;
-            border-radius: var(--mag-radius-card, 24px);
-            background: var(--mag-surface, rgba(24,25,39,.94));
-            border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-            box-shadow: var(--mag-shadow-card, none);
-          }
+      card_mod: &climate_card !include ../styles/climate.yaml
     - type: tile
       grid_options:
         columns: 12

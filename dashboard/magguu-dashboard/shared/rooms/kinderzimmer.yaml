@@ -31,28 +31,36 @@ sections:
         heading: Beleuchtung
         heading_style: title
       - type: heading
-        heading: Haupt- und Schranklicht dimmen
+        heading: Tippen schaltet · Halten für Helligkeit
         heading_style: subtitle
       - type: tile
-        grid_options:
-          columns: full
         entity: light.kinderzimmer_kinderzimmer
         name: Kinderzimmer gesamt
         icon: mdi:lightbulb-group-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: &detail_card !include ../styles/detail.yaml
-      - type: tile
         grid_options:
-          columns: full
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
+      - type: tile
         entity: light.kinderzimmer_schrank_licht
         name: Schranklicht
         icon: mdi:wardrobe-outline
         color: amber
-        features:
-          - type: light-brightness
-        card_mod: *detail_card
+        grid_options:
+          columns: 6
+        tap_action:
+          action: toggle
+        icon_tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        card_mod: !include ../styles/light.yaml
 
   - type: grid
     cards:
@@ -69,7 +77,7 @@ sections:
         name: Kinderzimmer
         features:
           - type: target-temperature
-        card_mod: *detail_card
+        card_mod: !include ../styles/climate.yaml
       - type: custom:mini-graph-card
         name: Temperatur · 48 Stunden
         hours_to_show: 48
@@ -78,7 +86,7 @@ sections:
         show: {labels: true, legend: false, fill: fade}
         entities:
           - sensor.magguu_kinderzimmer_temperatur_c
-        card_mod: *detail_card
+        card_mod: &detail_card !include ../styles/control.yaml
 
   - type: grid
     cards:

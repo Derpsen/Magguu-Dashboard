@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.13.0-dev
+
+- Licht und Schalter in allen Räumen als kompakte Kacheln (Handy zwei Spalten): Tippen schaltet, Halten öffnet Helligkeit und Farbe, dezenter Helligkeitsbalken statt voller Schieberegler. Bestätigungen der Steckdosen gelten jetzt auch für Tipps auf das Symbol. Küchenlicht als Schalter-Kachel.
+- Bad: Hauptlicht (Schalter) und Nachtlicht (Leuchtringe, „Nachtlicht oben/unten“) getrennt, Hinweis „Nachtlicht automatisch“. Hue-Lampe und Hue-Gruppe nur sichtbar, solange das Hauptlicht an ist.
+- Heizungs-Kacheln ohne überlappendes Modus-Badge.
+
 ## 6.12.0 – 2026-12-20
 
 ### Changed
