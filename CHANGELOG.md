@@ -2,6 +2,7 @@
 
 ## 6.14.0-dev
 
+- Klima: Kennzahlen als Zeile unter dem Kopf, Heizungen über die volle Breite (auf breiten Bildschirmen 3 + 2), Verlauf und offene Fenster darunter.
 - Raumkarten einheitlich: eine Statuszeile (Licht · Fenster) statt „Raumklima/Raumsteuerung“, gleiche Höhe im Raster, Tablet-Startseite als 2×2 (Badezimmer ergänzt), „Alle Räume“ als kompakte Kachel unter den Räumen.
 - Zustandstexte einheitlich: Rollläden „Offen“, „Geschlossen“, „Teilweise offen“, Gruppen „3 geschlossen“; Fenster „Offen“, „Gekippt“, „Geschlossen“. Bad-Raumkarte „Nachtlicht oben/unten“.
 - Routinen-Listen: feste Zeitspalte, Name und Regel einzeilig mit Auslassung (kein Überlappen mehr), Status-Chip in beiden Listen, kürzere Regel für das Bad-Nachtlicht. Startseite ohne Verwaltungs-Skripte, Überschrift „Letzte Routinen“ wie alle anderen Abschnitte.

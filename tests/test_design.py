@@ -305,3 +305,19 @@ class UniformRoomTests(unittest.TestCase):
         link = load_resolved(SHARED / "cards/alle-raeume.yaml", ROOT)
         self.assertEqual(link["template"], "quick_v5")
         self.assertEqual(link["tap_action"], {"action": "navigate", "navigation_path": "raeume"})
+
+
+class KlimaLayoutTests(unittest.TestCase):
+    def test_stats_row_and_even_heater_grid(self):
+        sections = load_resolved(SHARED / "sections/klima.yaml", ROOT)
+        head = sections[0]
+        self.assertEqual(head["column_span"], 3)
+        row = head["cards"][2]
+        self.assertEqual(row["type"], "horizontal-stack")
+        self.assertEqual([c["name"] for c in row["cards"]], ["Durchschnitt", "Luftfeuchte"])
+        heaters = next(s for s in sections if s["cards"][0].get("heading") == "Heizungen")
+        self.assertEqual(heaters["column_span"], 3)
+        tiles = [c for c in heaters["cards"] if c["type"] == "tile"]
+        self.assertEqual(len(tiles), 5)
+        self.assertTrue(all(t["grid_options"]["columns"] == 12 for t in tiles))
+        self.assertEqual(len(sections), 4)
