@@ -38,9 +38,9 @@
             min-height: 108px;
             border-radius: var(--mag-radius-card, 24px);
             background:
-              radial-gradient(circle at 90% 18%, rgba(255,209,102,.17), transparent 34%),
+              radial-gradient(circle at 90% 18%, color-mix(in srgb, var(--mag-accent-light, #ffd166) 17%, transparent), transparent 34%),
               var(--mag-surface, rgba(24,25,39,.94));
-            border: 1px solid rgba(255,209,102,.24);
+            border: 1px solid color-mix(in srgb, var(--mag-accent-light, #ffd166) 24%, transparent);
             box-shadow: var(--mag-shadow-card, none);
           }
 

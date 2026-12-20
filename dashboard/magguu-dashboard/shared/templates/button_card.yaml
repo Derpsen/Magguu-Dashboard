@@ -164,7 +164,7 @@ hero_v5:
     .hero-weather-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:3px}
     .hero-weather-condition{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:var(--secondary-text-color)}
     .hero-weather-temperature{font-size:27px;line-height:1.08;letter-spacing:-.7px;color:var(--primary-text-color);white-space:nowrap}
-    .hero-weather-meta{display:flex;flex-wrap:wrap;gap:5px 11px;padding-top:6px;font-size:11px;font-weight:650;color:var(--secondary-text-color)}
+    .hero-weather-meta{display:flex;flex-wrap:wrap;gap:5px 11px;padding-top:6px;font-size:12px;font-weight:650;color:var(--secondary-text-color)}
     .hero-weather-meta span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
     .hero-weather-meta ha-icon{width:14px;height:14px;color:var(--mag-accent-climate,#57cbd3)}
     .hero-weather-unavailable{font-size:13px;font-weight:650;color:var(--secondary-text-color)}
@@ -292,7 +292,7 @@ room_detail_header_v7:
     .room-detail-stats{display:flex;flex-wrap:wrap;gap:8px;width:100%}
     .room-detail-pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 11px;border-radius:999px;background:var(--mag-overlay, rgba(255,255,255,.055));border:1px solid var(--mag-overlay-border, rgba(255,255,255,.045));font-size:12px;font-weight:700;white-space:nowrap}
     .room-detail-pill ha-icon{width:17px;height:17px}
-    .room-detail-alert{background:rgba(255,159,67,.11);border-color:rgba(255,159,67,.28)}
+    .room-detail-alert{background:color-mix(in srgb, var(--mag-accent-warning, #ff9f43) 11%, transparent);border-color:color-mix(in srgb, var(--mag-accent-warning, #ff9f43) 28%, transparent)}
 
 room_visual_v5:
   template: mag_card
@@ -536,7 +536,7 @@ room_action_v5:
     label:
       - justify-self: start
       - align-self: start
-      - font-size: 10px
+      - font-size: 12px
 
 room_link_v5:
   template: room_action_v5
@@ -587,7 +587,7 @@ quick_v5:
       - min-width: 0
     label:
       - justify-self: start
-      - font-size: 11px
+      - font-size: 12px
       # lange Untertitel umbrechen statt mit „…“ abschneiden (Karte hat min-height, wächst mit)
       - white-space: normal
       - line-height: 1.25

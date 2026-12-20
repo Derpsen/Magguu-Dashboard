@@ -27,7 +27,7 @@
         rows: auto
       entity: sensor.openccu_systemzustand
       primary: OpenCCU
-      secondary: "Systemzustand {{ states(entity) }} %"
+      secondary: "{{ 'Systemzustand ' ~ states(entity) ~ ' %' if states(entity) | is_number else 'Systemzustand nicht verfügbar' }}"
       icon: mdi:home-automation
       icon_color: "{{ 'green' if states(entity) | float(0) >= 95 else 'orange' }}"
       tap_action: {action: more-info}
@@ -50,7 +50,7 @@
         rows: auto
       entity: sensor.homematic_ip_zentrale_duty_cycle_level
       primary: Duty Cycle
-      secondary: "{{ states(entity) }} %"
+      secondary: "{{ states(entity) ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:radio-tower
       icon_color: >-
         {% set value = states(entity) | float(0) %}
@@ -63,7 +63,7 @@
         rows: auto
       entity: sensor.homematic_ip_zentrale_carrier_sense_level
       primary: Carrier Sense
-      secondary: "{{ states(entity) }} %"
+      secondary: "{{ states(entity) ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:access-point-network
       icon_color: >-
         {% set value = states(entity) | float(0) %}
@@ -76,7 +76,7 @@
         rows: auto
       entity: sensor.openccu_verbindungslatenz
       primary: Verbindung
-      secondary: "{{ states(entity) }} ms"
+      secondary: "{{ states(entity) ~ ' ms' if states(entity) | is_number else 'Nicht verfügbar' }}"
       icon: mdi:timer-outline
       icon_color: blue
       tap_action: {action: more-info}
@@ -87,7 +87,9 @@
         rows: auto
       entity: sensor.iphone_von_marco_battery_level
       primary: iPhone von Marco
-      secondary: "{{ states(entity) }} % · {{ states('sensor.iphone_von_marco_battery_state') }}"
+      secondary: >-
+        {% set charge = states('sensor.iphone_von_marco_battery_state') %}
+        {{ states(entity) ~ ' %' if states(entity) | is_number else 'Nicht verfügbar' }}{{ ' · ' ~ charge if charge not in ['unknown', 'unavailable', ''] else '' }}
       icon: mdi:battery
       icon_color: >-
         {% set value = states(entity) | int(0) %}
@@ -255,7 +257,8 @@
         {% set sha = states('sensor.magguu_dashboard_commit') %}
         {% set main = states('sensor.magguu_dashboard_main_commit') %}
         {% set hint = states(entity) %}
-        {{ states('sensor.magguu_dashboard_version') }}
+        {% set version = states('sensor.magguu_dashboard_version') %}
+        {{ version if version not in ['unknown', 'unavailable'] else 'Version unbekannt' }}
         · {{ sha[:7] if sha | regex_match('^[0-9a-f]{40}$') else 'Commit unbekannt' }}
         {% if hint == 'verfuegbar' %}
           · Neues Release ({{ main[:7] }}) – „Dashboard aktualisieren“
@@ -301,7 +304,9 @@
         rows: auto
       entity: sensor.backup_backup_manager_state
       primary: Backup-Manager
-      secondary: "{{ states(entity) }}"
+      secondary: >-
+        {{ {'idle': 'Bereit', 'create_backup': 'Sicherung läuft', 'receive_backup': 'Sicherung wird empfangen',
+            'restore_backup': 'Wiederherstellung läuft'}.get(states(entity), 'Nicht verfügbar') }}
       icon: mdi:backup-restore
       icon_color: "{{ 'green' if states(entity) == 'idle' else 'blue' }}"
       tap_action: {action: more-info}
