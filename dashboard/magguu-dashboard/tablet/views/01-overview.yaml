@@ -49,23 +49,9 @@
             - !include ../../shared/cards/room-wohnzimmer.yaml
             - !include ../../shared/cards/room-esszimmer.yaml
             - !include ../../shared/cards/room-kueche.yaml
-            - type: custom:mushroom-template-card
-              grid_options: { columns: full, rows: auto }
-              primary: Alle Räume öffnen
-              secondary: Wohnzimmer, Küche, Bad, Schlaf- und Kinderzimmer
-              icon: mdi:floor-plan
-              icon_color: purple
-              tap_action:
-                action: navigate
-                navigation_path: /magguu-tablet/raeume
-              card_mod:
-                style: |
-                  ha-card {
-                    height: 100%;
-                    border-radius: 20px;
-                    background: var(--mag-surface-soft, rgba(255,255,255,.035));
-                    border: 1px solid var(--mag-border, rgba(255,255,255,.06));
-                  }
+            # Vierte Karte für ein volles 2×2-Raster (Befund 6.14.0: Lücke neben Küche)
+            - !include ../../shared/cards/room-badezimmer.yaml
+        - !include ../../shared/cards/alle-raeume.yaml
 
     - type: grid
       cards:

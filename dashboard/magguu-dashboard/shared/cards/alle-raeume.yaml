@@ -1,0 +1,10 @@
+# Kompakte Link-Kachel unter den Raumkarten der Startseite (Handy und Tablet).
+type: custom:button-card
+template: quick_v5
+grid_options: {columns: full, rows: auto}
+name: Alle Räume
+icon: mdi:floor-plan
+variables:
+  accent: '#a891ff'
+  sub: Alle Räume, Flur und Sonstiges
+tap_action: {action: navigate, navigation_path: raeume}

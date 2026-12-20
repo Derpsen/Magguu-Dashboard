@@ -36,5 +36,5 @@ cards:
     name: Fenster / Tür
     icon: mdi:window-open-variant
     tap_action: {action: more-info}
-    variables: {accent: '#ff9f43', active_label: Offen, inactive_label: Geschlossen}
-card_mod: !include ../styles/panel.yaml
+    variables: {accent: '#ff9f43', active_label: Offen, inactive_label: Geschlossen, tilt_entity: sensor.kuche_kuche_fenstertur}
+card_mod: !include ../styles/room.yaml

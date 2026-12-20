@@ -232,9 +232,76 @@ class HomeLayoutTests(unittest.TestCase):
         rooms = [g for g in grids if "room_visual_v5" in str(g)]
         self.assertEqual(len(rooms), 1)
         self.assertEqual(rooms[0]["columns"], 2)
-        self.assertEqual(len(rooms[0]["cards"]), 4)
+        self.assertEqual(len(rooms[0]["cards"]), 4)  # 2×2 ohne Lücke
 
     def test_cover_sliders_use_the_calm_style(self):
         for _, card in room_tiles():
             if card["entity"].startswith("cover."):
                 self.assertEqual(card.get("color"), "blue-grey", card["entity"])
+
+
+def room_cards():
+    for path in sorted((SHARED / "cards").glob("room-*.yaml")):
+        yield path.stem, load_resolved(path, ROOT)
+
+
+class UniformRoomTests(unittest.TestCase):
+    from test_security import run_template as _run
+    js = staticmethod(_run)
+
+    def setUp(self):
+        self.tpl = load_resolved(SHARED / "templates/button_card.yaml", ROOT)
+
+    def label(self, name, entity, variables=None, states=None):
+        merged = {**self.tpl.get(self.tpl[name].get("template", ""), {}), **self.tpl[name]}
+        return self.js(merged["label"], entity, variables or {}, states or {}).strip()
+
+    def test_room_cards_share_one_structure(self):
+        seen = 0
+        for name, card in room_cards():
+            seen += 1
+            kinds = [c.get("template") or c["type"] for c in card["cards"]]
+            # Kopf, 2-Spalten-Raster, bei ungerader Anzahl eine volle Zeile darunter (keine halbe Lücke).
+            self.assertIn(kinds, (["room_visual_v5", "grid"], ["room_visual_v5", "grid", "room_action_v5"]), name)
+            self.assertEqual(card["cards"][1]["columns"], 2, name)
+            self.assertIn("height: 100%", str(card["card_mod"]), name)
+        self.assertEqual(seen, 7)
+
+    def test_room_header_has_one_status_line(self):
+        visual = self.tpl["room_visual_v5"]
+        self.assertNotIn("meta", visual.get("custom_fields", {}))
+        states = {"sensor.l": {"state": "2"}, "binary_sensor.o": {"state": "on"}}
+        variables = {"light_count_entity": "sensor.l", "opening_entity": "binary_sensor.o"}
+        self.assertEqual(self.js(visual["label"], {}, variables, states).strip(), "2 Lichter an · Fenster offen")
+        self.assertEqual(self.js(visual["label"], {}, {"light_count_entity": "sensor.x"}, {}).strip(), "Licht aus")
+        self.assertNotIn("Raumklima", str(visual))
+
+    def test_cover_and_opening_wording(self):
+        cover = lambda state, pos=None: {"entity_id": "cover.x", "state": state, "attributes": {"current_position": pos}}
+        cases = [(cover("closed", 0), "Geschlossen"), (cover("open", 100), "Offen"), (cover("open", 40), "Teilweise offen"),
+                 (cover("opening", 30), "Öffnet"), (cover("closing", 30), "Schließt")]
+        for entity, text in cases:
+            self.assertEqual(self.label("room_action_v5", entity), text)
+        opening = {"entity_id": "binary_sensor.o", "state": "on", "attributes": {}}
+        tilted = {"sensor.t": {"state": "tilted"}}
+        self.assertEqual(self.label("room_action_v5", opening, {"tilt_entity": "sensor.t", "active_label": "Offen"}, tilted), "Gekippt")
+        self.assertEqual(self.label("room_action_v5", opening, {"tilt_entity": "sensor.t", "active_label": "Offen"}, {}), "Offen")
+        group = ["cover.a", "cover.b", "cover.c"]
+        mk = lambda *s: {e: {"state": v, "attributes": {"current_position": 0 if v == "closed" else 100}} for e, v in zip(group, s)}
+        for states, text in ((mk("closed", "closed", "closed"), "3 geschlossen"), (mk("open", "open", "open"), "3 offen"),
+                             (mk("open", "closed", "closed"), "Teilweise offen"), ({}, "Nicht verfügbar")):
+            self.assertEqual(self.label("room_link_v5", {}, {"cover_entities": group}, states), text)
+
+    def test_same_words_everywhere(self):
+        text = "\n".join(p.read_text() for p in FILES)
+        for gone in ("Geöffnet", "Farblicht", "Raumsteuerung", "link_label"):
+            self.assertNotIn(gone, text)
+
+    def test_all_rooms_link_is_compact_and_below_the_grid(self):
+        for device in ("mobile", "tablet"):
+            text = (ROOT / f"dashboard/magguu-dashboard/{device}/views/01-overview.yaml").read_text()
+            self.assertIn("- !include ../../shared/cards/alle-raeume.yaml", text)
+            self.assertNotIn("Alle Räume öffnen", text)
+        link = load_resolved(SHARED / "cards/alle-raeume.yaml", ROOT)
+        self.assertEqual(link["template"], "quick_v5")
+        self.assertEqual(link["tap_action"], {"action": "navigate", "navigation_path": "raeume"})

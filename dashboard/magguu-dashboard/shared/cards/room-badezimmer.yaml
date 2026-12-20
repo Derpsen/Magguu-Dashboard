@@ -27,13 +27,13 @@ cards:
       - type: custom:button-card
         template: room_action_v5
         entity: light.badezimmer_badezimmer_licht_ch8
-        name: Farblicht oben
+        name: Nachtlicht oben
         icon: mdi:led-strip-variant
         variables: {accent: '#ff7eb6'}
       - type: custom:button-card
         template: room_action_v5
         entity: light.badezimmer_badezimmer_licht_ch12
-        name: Farblicht unten
+        name: Nachtlicht unten
         icon: mdi:led-strip-variant
         variables: {accent: '#b48cff'}
       - type: custom:button-card
@@ -43,4 +43,4 @@ cards:
         icon: mdi:radiator
         tap_action: {action: more-info}
         variables: {accent: '#ff9868'}
-card_mod: !include ../styles/panel.yaml
+card_mod: !include ../styles/room.yaml

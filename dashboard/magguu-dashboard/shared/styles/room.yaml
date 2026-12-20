@@ -1,0 +1,12 @@
+# Raumkarte (Startseite, Räume): gleiche Höhe im Raster, Kacheln füllen die Karte.
+style: |
+  ha-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--mag-radius-card, 24px);
+    background: var(--mag-surface, rgba(24,25,39,.94));
+    border: 1px solid var(--mag-border, rgba(255,255,255,.06));
+    box-shadow: var(--mag-shadow-card, none);
+    overflow: hidden;
+  }

@@ -41,4 +41,4 @@ cards:
         name: Sonstiges
         icon: mdi:lightbulb-group-outline
         variables: {accent: '#c4b5fd'}
-card_mod: !include ../styles/panel.yaml
+card_mod: !include ../styles/room.yaml

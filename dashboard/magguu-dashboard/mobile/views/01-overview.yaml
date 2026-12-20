@@ -70,15 +70,7 @@
         - !include ../../shared/cards/room-wohnzimmer.yaml
         - !include ../../shared/cards/room-esszimmer.yaml
         - !include ../../shared/cards/room-kueche.yaml
-        - type: custom:mushroom-template-card
-          grid_options: { columns: full, rows: auto }
-          primary: Alle Räume
-          secondary: Vollständige Raumübersicht öffnen
-          icon: mdi:floor-plan
-          icon_color: purple
-          tap_action:
-            action: navigate
-            navigation_path: /magguu-mobile/raeume
+        - !include ../../shared/cards/alle-raeume.yaml
 
     - type: grid
       cards:

@@ -49,7 +49,10 @@ cards:
         template: room_link_v5
         name: Rollläden
         icon: mdi:window-shutter
-        variables: {accent: '#71b7ff', room_path: wohnzimmer, link_label: 3 Rollläden}
+        variables:
+          accent: '#71b7ff'
+          room_path: wohnzimmer
+          cover_entities: [cover.wohnzimmer_wohnzimmer_rollade_links, cover.wohnzimmer_wohnzimmer_rollade_mitte, cover.wohnzimmer_wohnzimmer_rollade_rechts]
   - type: custom:button-card
     template: room_action_v5
     entity: media_player.av_samsung_soundbar_q90r
@@ -57,4 +60,4 @@ cards:
     icon: mdi:soundbar
     tap_action: {action: more-info}
     variables: {accent: '#b48cff', active_label: Aktiv, inactive_label: Bereit}
-card_mod: !include ../styles/panel.yaml
+card_mod: !include ../styles/room.yaml

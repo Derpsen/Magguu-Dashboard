@@ -41,7 +41,10 @@ cards:
         template: room_link_v5
         name: Rollläden
         icon: mdi:window-shutter
-        variables: {accent: '#71b7ff', room_path: schlafzimmer, link_label: 2 Rollläden}
+        variables:
+          accent: '#71b7ff'
+          room_path: schlafzimmer
+          cover_entities: [cover.schlafzimmer_schlafzimmer_rollade_links, cover.schlafzimmer_schlafzimmer_rollade_rechts]
   - type: custom:button-card
     template: room_action_v5
     entity: climate.schlafzimmer_schlafzimmer_thermostat
@@ -49,4 +52,4 @@ cards:
     icon: mdi:radiator
     tap_action: {action: more-info}
     variables: {accent: '#ff9868'}
-card_mod: !include ../styles/panel.yaml
+card_mod: !include ../styles/room.yaml
