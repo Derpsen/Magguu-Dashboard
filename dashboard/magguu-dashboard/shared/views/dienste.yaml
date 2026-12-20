@@ -1,5 +1,5 @@
 # Magguu-Dienste: Website, Bot und letzter Deploy. Sensoren aus docs/optional/magguu_dienste.yaml
-# (TODO, siehe docs/entities.md); ohne Paket zeigen die Karten „nicht eingerichtet“.
+# (TODO, siehe docs/entities.md); ohne Paket zeigt die Seite nur einen Hinweis.
 title: Magguu-Dienste
 path: dienste
 icon: mdi:server-network
@@ -23,7 +23,44 @@ sections:
       - !include ../navbar.yaml
 
   - type: grid
+    column_span: 2
+    visibility:
+      - condition: state
+        entity: sensor.magguu_website_status
+        state: [unknown, unavailable]
+      - condition: state
+        entity: sensor.magguu_bot_status
+        state: [unknown, unavailable]
+      - condition: state
+        entity: sensor.magguu_bot_letzter_deploy
+        state: [unknown, unavailable]
+      - condition: state
+        entity: sensor.magguu_website_letzter_deploy
+        state: [unknown, unavailable]
+    cards:
+      - type: custom:mushroom-template-card
+        grid_options:
+          columns: full
+          rows: auto
+        primary: Noch nicht eingerichtet
+        secondary: Optionales Paket für Website, Bot und Deploys. Einrichtung in docs/optional/magguu_dienste.yaml im Repository.
+        multiline_secondary: true
+        icon: mdi:information-outline
+        icon_color: grey
+        tap_action: {action: none}
+        card_mod: !include ../styles/status.yaml
+
+  - type: grid
     column_span: 1
+    visibility:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: sensor.magguu_website_status
+            state_not: [unknown, unavailable]
+          - condition: state
+            entity: sensor.magguu_bot_status
+            state_not: [unknown, unavailable]
     cards:
       - type: heading
         heading: Dienste
@@ -39,7 +76,7 @@ sections:
         primary: Website
         secondary: >-
           {% set s = states(entity) %}
-          {% if s in ['unknown', 'unavailable'] %}Nicht eingerichtet oder nicht erreichbar
+          {% if s in ['unknown', 'unavailable'] %}Nicht erreichbar
           {% else %}{{ 'Online' if s == 'ok' else s }}
           {%- set ts = state_attr(entity, 'timestamp') %}{% if ts %} · geprüft {{ as_timestamp(ts) | timestamp_custom('%H:%M', true) }}{% endif %}
           {% endif %}
@@ -58,7 +95,7 @@ sections:
         primary: MagguuBot
         secondary: >-
           {% set s = states(entity) %}
-          {% if s in ['unknown', 'unavailable'] %}Nicht eingerichtet oder nicht erreichbar
+          {% if s in ['unknown', 'unavailable'] %}Nicht erreichbar
           {% else %}
             {%- set up = state_attr(entity, 'uptimeSeconds') | int(0) %}
             {%- set build = state_attr(entity, 'build') or {} %}
@@ -75,6 +112,15 @@ sections:
 
   - type: grid
     column_span: 1
+    visibility:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: sensor.magguu_bot_letzter_deploy
+            state_not: [unknown, unavailable]
+          - condition: state
+            entity: sensor.magguu_website_letzter_deploy
+            state_not: [unknown, unavailable]
     cards:
       - type: heading
         heading: Letzter Deploy
@@ -120,6 +166,12 @@ sections:
 
   - type: grid
     column_span: 2
+    visibility:
+      - condition: or
+        conditions:
+          - condition: state
+            entity: sensor.magguu_bot_status
+            state_not: [unknown, unavailable]
     cards:
       - type: heading
         heading: Bot-Webhooks

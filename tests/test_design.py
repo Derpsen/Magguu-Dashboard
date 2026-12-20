@@ -23,6 +23,10 @@ def cards(node):
             yield from cards(child)
 
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
 def render(template, entity):
     env = jinja2.Environment()
     env.filters.update(is_number=lambda v: str(v).replace(".", "", 1).isdigit(),
@@ -112,3 +116,79 @@ class ControlTileTests(unittest.TestCase):
         self.assertGreaterEqual(len(tiles), 10)
         for card in tiles:
             self.assertIn("ha-tile-badge", str(card["card_mod"]), card["entity"])
+
+
+class GermanFormatTests(unittest.TestCase):
+    from test_security import run_template as _run
+    run_template = staticmethod(_run)
+
+    def render_with(self, template, value):
+        env = jinja2.Environment()
+        env.filters.update(is_number=lambda v: str(v).replace(".", "", 1).isdigit())
+        values = {"sensor.iphone_von_marco_battery_state": "Not Charging"}
+        env.globals.update(states=lambda e: values.get(e, value), is_state=lambda e, s: False,
+                           state_attr=lambda e, k: None)
+        return env.from_string(template).render(entity="sensor.x").strip()
+
+    def test_system_numbers_use_decimal_comma_and_german_words(self):
+        seen = 0
+        for name in ("system", "sicherheit"):
+            for card in cards(load_resolved(SHARED / f"sections/{name}.yaml", ROOT)):
+                text = card.get("secondary")
+                if card.get("type") == "custom:mushroom-template-card" and isinstance(text, str) and "is_number" in text:
+                    seen += 1
+                    for value, shown in (("34.5", "34,5"), ("100.0", "100")):
+                        out = self.render_with(text, value)
+                        if "geöffnet" not in text:  # Anzahl, ganzzahlig
+                            self.assertIn(shown, out, (name, card.get("primary")))
+                        self.assertNotRegex(out, r"\d\.\d", (name, card.get("primary")))
+                    self.assertNotIn("Charging", self.render_with(text, "55"))
+        self.assertGreaterEqual(seen, 7)
+
+    def test_radio_values_have_plain_names(self):
+        system = str(load_resolved(SHARED / "sections/system.yaml", ROOT))
+        for term in ("Funkauslastung", "Funkstörung", "Lädt nicht"):
+            self.assertIn(term, system)
+
+    def test_hero_pills_use_decimal_comma(self):
+        hero = load_resolved(SHARED / "templates/button_card.yaml", ROOT)["hero_v5"]["custom_fields"]["chips"]
+        states = {"sensor.magguu_durchschnittstemperatur": {"state": "23.25"},
+                  "sensor.iphone_von_marco_battery_level": {"state": "55.0"}}
+        out = self.run_template(hero, {}, {}, states)
+        self.assertIn("23,3 °C", out)
+        self.assertIn("55 %", out)
+
+    def test_calendar_empty_entry_is_shown_once(self):
+        templates = load_resolved(SHARED / "templates/button_card.yaml", ROOT)
+        for name in ("next_event_v5", "waste_event_v6"):
+            tpl = templates[name]
+            merged = {**templates["next_event_v5"], **tpl}
+            entity = {"state": "off", "attributes": {}}
+            texts = [self.run_template(merged["label"], entity, {"empty": "Kein Eintrag"}),
+                     self.run_template(templates["next_event_v5"]["custom_fields"]["event"], entity, {"empty": "Kein Eintrag"})]
+            self.assertEqual(" ".join(texts).count("Kein Eintrag"), 1, name)
+
+
+class PlaceholderTests(unittest.TestCase):
+    SERVICES = ("sensor.magguu_website_status", "sensor.magguu_bot_status",
+                "sensor.magguu_bot_letzter_deploy", "sensor.magguu_website_letzter_deploy")
+
+    def test_services_page_shows_one_notice_when_nothing_is_set_up(self):
+        view = load_resolved(SHARED / "views/dienste.yaml", ROOT)
+        text = str(view)
+        self.assertNotIn("Nicht eingerichtet oder nicht erreichbar", text)
+        notices = [s for s in view["sections"] if "Optionales Paket" in str(s)]
+        self.assertEqual(len(notices), 1)
+        conds = notices[0]["visibility"]
+        self.assertEqual({c["entity"] for c in conds}, set(self.SERVICES))
+        self.assertTrue(all(c["state"] == ["unknown", "unavailable"] for c in conds))
+        for section in view["sections"][1:]:
+            if section is notices[0]:
+                continue
+            self.assertIn("visibility", section, section["cards"][0].get("heading"))
+
+    def test_energy_page_has_one_calm_hint(self):
+        text = str(load_resolved(SHARED / "sections/energie.yaml", ROOT))
+        for gone in ("noch nicht verifiziert", "Geplanter Ausbau", "Keine Werte erfinden"):
+            self.assertNotIn(gone, text)
+        self.assertEqual(text.count("Noch keine Messquellen"), 1)
