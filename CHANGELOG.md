@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.14.5 – 2026-12-21
+
+### Changed
+
+- Schlafzimmer: Ein langer Druck auf Taste 1 schließt beide Rollläden unabhängig vom Zustand der Fenstertür. Die Routinenansicht zeigt die geänderte Regel. Fährt bereits ein Rollladen, stoppt ein erneuter langer Druck auf eine der beiden Tasten weiterhin beide.
+
 ## 6.14.4 – 2026-12-21
 
 ### Fixed

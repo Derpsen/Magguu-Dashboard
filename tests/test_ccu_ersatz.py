@@ -325,32 +325,18 @@ class TargetTest(unittest.TestCase):
         for entity in (*COVERS, *BED_COVERS, BED_DOOR, BUTTONS[BED_UP][0], BUTTONS[BED_DOWN][0]):
             self.assertIn(f"`{entity}`", documented)
 
-    def test_bedroom_stop_precedes_door_guard_and_both_directions(self):
-        for key in (BED_UP, BED_DOWN):
-            self.assertIn(key, AUTOMATIONS)
-            step = self.single_action(key)
-            self.assertEqual(step["if"], [{"condition": "state", "entity_id": BED_COVERS,
-                                           "match": "any", "state": ["opening", "closing"]}])
-            self.assertEqual(step["then"], [{"action": "cover.stop_cover", "target": {"entity_id": BED_COVERS}}])
-            self.assertEqual(len(AUTOMATIONS[key]["condition"]), 2)  # gate and event only, never the door
-            idle = step["else"]
-            if key == BED_DOWN:
-                self.assertEqual(idle[0], {"condition": "state", "entity_id": BED_DOOR, "state": "off"})
-                idle = idle[1:]
-            self.assertEqual(idle, [{"action": "cover.open_cover" if key == BED_UP else "cover.close_cover",
-                                     "target": {"entity_id": BED_COVERS}}])
-            for door in ("on", "off", "unknown", "unavailable", None):
-                for left, right in (("open", "closed"), ("opening", "closed"), ("open", "closing")):
-                    moving = any(s in step["if"][0]["state"] for s in (left, right))
-                    sent = []
-                    for action in step["then" if moving else "else"]:
-                        if "condition" in action:
-                            if door != action["state"]:
-                                break
-                        else:
-                            sent.append(action["action"])
-                    expected = ["cover.open_cover"] if key == BED_UP else ["cover.close_cover"] if door == "off" else []
-                    self.assertEqual(sent, ["cover.stop_cover"] if moving else expected, (key, left, right, door))
+    def test_bedroom_stop_precedes_both_directions_without_door_guard(self):
+        for key, direction in ((BED_UP, "cover.open_cover"), (BED_DOWN, "cover.close_cover")):
+            with self.subTest(key=key):
+                # No door state, including open or unavailable, may block either button.
+                self.assertNotIn(BED_DOOR, str(AUTOMATIONS[key]))
+                self.assertEqual(len(AUTOMATIONS[key]["condition"]), 2)  # gate and long start
+                self.assertEqual(self.single_action(key), {
+                    "if": [{"condition": "state", "entity_id": BED_COVERS,
+                            "match": "any", "state": ["opening", "closing"]}],
+                    "then": [{"action": "cover.stop_cover", "target": {"entity_id": BED_COVERS}}],
+                    "else": [{"action": direction, "target": {"entity_id": BED_COVERS}}],
+                })
 
 
 class _State:

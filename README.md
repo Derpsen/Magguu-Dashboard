@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.4 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.5 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -143,7 +143,7 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 | 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle zu |
 | 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle auf |
 
-**Schlafzimmer:** Am Lichtschalter öffnet ein langer Druck oben (Kanal 2) beide Rollläden. Unten (Kanal 1) schließen sie nur, wenn die Fenstertür sicher geschlossen ist (`off`). Bei offener Tür oder unklarem Sensorwert entfällt der Befehl, auch wenn die Tür später schließt. Fährt einer der beiden Rollläden, stoppt ein langer Druck auf eine der beiden Tasten beide, unabhängig von der Tür. Für die Weiterfahrt erneut lang drücken. Kurzer Druck und Licht bleiben unverändert. Der Türschutz gilt nur für diese Abfahrt per Taster, nicht für andere Bedienwege.
+**Schlafzimmer:** Ein langer Druck oben (Kanal 2) öffnet beide Rollläden, unten (Kanal 1) schließt er beide. **Die Rollläden schließen auch bei offener Fenstertür.** Fährt bereits einer, stoppt ein neuer langer Druck auf eine der beiden Tasten beide Rollläden. Halten und Loslassen lösen keinen weiteren Befehl aus. Kurzer Druck und Licht bleiben unverändert. Die Zuordnung der Kanäle zu den physischen Tasten ist noch nicht geprüft.
 
 Die beiden Hue-Ziele sind `light.wohnzimmer_wohnzimmer` und `light.esszimmer_esszimmer`.
 

@@ -223,10 +223,6 @@ automation:
         then:
           - *schlafzimmer_stopp
         else:
-          # Nur die Abfahrt sperren, nie Stopp. Kein Warten auf die Tür.
-          - condition: state
-            entity_id: binary_sensor.schlafzimmer_schlafzimmer_fenstertur
-            state: "off"
           - action: cover.close_cover
             target:
               entity_id: *schlafzimmer_rolllaeden

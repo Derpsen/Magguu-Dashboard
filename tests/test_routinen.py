@@ -100,7 +100,7 @@ class RoutineTests(unittest.TestCase):
         bedroom = [r for r in self.rows() if r["raum"] == "Schlafzimmer"]
         self.assertEqual({(r["name"], r["regel"]) for r in bedroom}, {
             ("Rollläden hoch oder Stopp", "Taste 2 oben lang"),
-            ("Rollläden runter oder Stopp", "Taste 1 unten lang · nur bei Tür zu"),
+            ("Rollläden runter oder Stopp", "Taste 1 unten lang"),
         })
 
     def test_old_entity_ids_fresh_ids_and_renames(self):
