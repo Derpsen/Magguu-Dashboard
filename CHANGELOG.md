@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.14.4 – 2026-12-21
+
+### Fixed
+
+- Bad: 1,5 Sekunden nach dem Einschalten prüft Home Assistant beide Leuchtringe einzeln und setzt nur bei Bedarf einmalig Rot mit voller Helligkeit. Nachtlicht und Direktverknüpfungen bleiben unverändert.
+
+### Added
+
+- Schlafzimmer: Langer Druck oben öffnet beide Rollläden, unten schließt sie nur bei sicher geschlossener Fenstertür. Fährt bereits einer, stoppen beide. Die Routinenansicht zeigt die zwei neuen Regeln und die aktualisierte Badregel.
+
 ## 6.14.3 – 2026-12-21
 
 ### Fixed

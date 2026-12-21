@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.3 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.4 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -111,23 +111,25 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 
 ## Routinen
 
-Über **Routinen** oder **Letzte Routinen** auf der Startseite. Die Übersicht startet nichts. Sie zeigt für die acht CCU-Regeln und die zwölf Skripte Raum, Regel und letzten Start in HA-Ortszeit. Die neuesten stehen oben, gruppiert nach Heute, Gestern und Älter, mit relativer Zeit und Uhrzeit. Einträge ohne gültige Startzeit stehen eingeklappt unter **Noch nie gestartet**. Die Startseite zeigt die letzten drei. **Bereit** heißt bei Skripten: gerade nicht in Ausführung. **Gesperrt** betrifft eingeschaltete Automationen bei ausgeschaltetem CCU-Ersatz, **Inaktiv** die separat deaktivierten. Bei fehlender Zuordnung oder unbekannter Freigabe steht **Nicht verfügbar**.
+Über **Routinen** oder **Letzte Routinen** auf der Startseite. Die Übersicht startet nichts. Sie zeigt für die zehn CCU-Regeln und die zwölf Skripte Raum, Regel und letzten Start in HA-Ortszeit. Die neuesten stehen oben, gruppiert nach Heute, Gestern und Älter, mit relativer Zeit und Uhrzeit. Einträge ohne gültige Startzeit stehen eingeklappt unter **Noch nie gestartet**. Die Startseite zeigt die letzten drei. **Bereit** heißt bei Skripten: gerade nicht in Ausführung. **Gesperrt** betrifft eingeschaltete Automationen bei ausgeschaltetem CCU-Ersatz, **Inaktiv** die separat deaktivierten. Bei fehlender Zuordnung oder unbekannter Freigabe steht **Nicht verfügbar**.
 
 **Verlauf** sammelt ab Installation bis zu zwölf Starts, auch wiederholte. Grundlage sind `automation_triggered` und `script_started`, nicht die letzte Zustandsänderung. Der Sensor speichert nur Zeitpunkt und Entitätsverweis. Ohne restaurierte Daten oder vor geladener Zuordnung bleibt der Verlauf leer. Ein Start ist kein Nachweis für eine Schaltung oder deren Erfolg. Die Übersicht nennt die Regel, nicht einen geratenen Auslöser des letzten Laufs.
 
 ## CCU-Programme in Home Assistant
 
-`packages/magguu_ccu_ersatz.yaml` ersetzt die 11 OpenCCU-Programme durch 8 Automationen (Alias beginnt mit „CCU-Ersatz“). Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
+`packages/magguu_ccu_ersatz.yaml` ersetzt die 11 OpenCCU-Programme durch acht Automationen und ergänzt zwei für die Schlafzimmertasten. Alle zehn Aliase beginnen mit „CCU-Ersatz“. Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
 
 **Bad-Leuchtringe** (ersetzt die CCU-Programme 1–4, eine Automation mit Sollzustand). Sie läuft bei Bad-Licht an/aus (`switch.badezimmer_badezimmer_licht`), Sonnenauf- und -untergang (`sun.sun`), HA-Start und beim Einschalten von **CCU-Programme**. Nach dem Ausschalten wartet sie 1 s, weil die Direktverknüpfungen die Ringe beim Tastendruck umschalten.
 
 | Bad-Licht | Sonne | Ring oben (Kanal 8) | Ring unten (Kanal 12) |
 |---|---|---|---|
-| an | egal | Direktverknüpfung | Direktverknüpfung |
+| an | egal | Rot 100 % | Rot 100 % |
 | aus | unter dem Horizont | 5 % | 5 % |
 | aus | über dem Horizont | aus | aus |
 
-Ohne Freigabe oder bei unbekanntem Schalter-, Sonnen- oder Ringzustand greift Home Assistant nicht ein. Auch nach der Wartezeit gelten diese Prüfungen. Die OpenCCU bestimmt die Farbe.
+Beim Einschalten hat die Direktverknüpfung Vorrang. Nach 1,5 s prüft HA einmal je Ring, ob Freigabe und Hauptlicht noch an sind. Nur ausgeschaltete, zu dunkle oder nicht als rot gemeldete Ringe erhalten Rot mit 100 % Helligkeit. Ein nicht erreichbarer oder unbekannter Ring wird einzeln übersprungen. Es gibt keine Wiederholung. Schnelles Umschalten startet die Prüfung für den neuen Zustand neu.
+
+Bei ausgeschaltetem Hauptlicht müssen beide Ringe, Schalter und Sonnenstand bekannt sein. HA prüft die Freigabe erneut und ändert die Farbe nicht. Sonnenwechsel, HA-Start und Freigabe lösen keine Rotkorrektur aus.
 
 Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht erreichbar; das ist normal.
 
@@ -141,6 +143,8 @@ Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht er
 | 10 | Wandtaster T3 kurz | Rollläden Küche und Wohnzimmer links, Mitte, rechts: fährt einer, stoppen alle vier, sonst alle zu |
 | 11 | Wandtaster T4 kurz | dieselben vier: fährt einer, stoppen alle, sonst alle auf |
 
+**Schlafzimmer:** Am Lichtschalter öffnet ein langer Druck oben (Kanal 2) beide Rollläden. Unten (Kanal 1) schließen sie nur, wenn die Fenstertür sicher geschlossen ist (`off`). Bei offener Tür oder unklarem Sensorwert entfällt der Befehl, auch wenn die Tür später schließt. Fährt einer der beiden Rollläden, stoppt ein langer Druck auf eine der beiden Tasten beide, unabhängig von der Tür. Für die Weiterfahrt erneut lang drücken. Kurzer Druck und Licht bleiben unverändert. Der Türschutz gilt nur für diese Abfahrt per Taster, nicht für andere Bedienwege.
+
 Die beiden Hue-Ziele sind `light.wohnzimmer_wohnzimmer` und `light.esszimmer_esszimmer`.
 
 Lange Drücke lösen auf `press_long_start` aus, einmal pro Druck. Die Fernbedienung (RC8) und die Bad-Tasten sind nicht belegt.
@@ -149,7 +153,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (beide Hue-Gruppen sowie Esszimmer- und Küchenlicht aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (nur Direktverknüpfung) und aus (nach etwa 1 s nachts beide Ringe 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (beide Hue-Gruppen sowie Esszimmer- und Küchenlicht aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (nach 1,5 s beide Ringe rot, nur bei Bedarf nachgeregelt) und aus (nach etwa 1 s nachts beide Ringe 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.

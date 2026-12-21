@@ -126,6 +126,11 @@ Wandtaster Esszimmer (HmIP-WRC6):
 - `event.esszimmer_esszimmer_wandtaster_ch5`
 - `event.esszimmer_esszimmer_wandtaster_ch6`
 
+Schlafzimmer Licht (lokale Tasten, in HA bestätigt am 2026-12-21):
+
+- `event.schlafzimmer_schlafzimmer_licht_ch2` (oben)
+- `event.schlafzimmer_schlafzimmer_licht_ch1` (unten)
+
 Kinderzimmer Licht (HmIP-BSM, lokale Tasten):
 
 - `event.kinderzimmer_kinderzimmer_licht_ch1`

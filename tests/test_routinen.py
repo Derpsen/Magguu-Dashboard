@@ -96,6 +96,13 @@ class RoutineTests(unittest.TestCase):
         self.assertEqual(row["raum"], "Wohnzimmer, Esszimmer und Küche")
         self.assertEqual(row["regel"], "Wandtaster Esszimmer · T1 kurz")
 
+    def test_bedroom_button_rules(self):
+        bedroom = [r for r in self.rows() if r["raum"] == "Schlafzimmer"]
+        self.assertEqual({(r["name"], r["regel"]) for r in bedroom}, {
+            ("Rollläden hoch oder Stopp", "Taste 2 oben lang"),
+            ("Rollläden runter oder Stopp", "Taste 1 unten lang · nur bei Tür zu"),
+        })
+
     def test_old_entity_ids_fresh_ids_and_renames(self):
         self.s.put(T3, "on")
         self.s.put(T4, "on")
@@ -196,7 +203,7 @@ class RoutineTests(unittest.TestCase):
     def test_timeline_cold_start_history_and_escaping(self):
         out = self.timeline()
         self.assertIn("Noch keine Routine gestartet", out)
-        self.assertIn("Noch nie gestartet (20)", out)
+        self.assertIn("Noch nie gestartet (22)", out)
         self.assertIn("Keine Starts aufgezeichnet", self.timeline({"source": "history"}))
         self.s.put(T3, "on", id=HIGH)
         self.s.put("sensor.magguu_routinen_verlauf", "x", starts=[
@@ -224,6 +231,8 @@ class RoutineTests(unittest.TestCase):
             self.assertIn("text-overflow:ellipsis", rule)
             self.assertIn("white-space:nowrap", rule)
         bath = next(r for r in self.rows() if r["key"] == "magguu_ccu_bad_leuchtringe")
+        self.assertEqual(bath["name"], "Leuchtringe")
+        self.assertIn("Rot", bath["regel"])
         self.assertLessEqual(len(bath["regel"]), 40)
         self.assertIn("mdi:weather-sunset", self.timeline({"never": True}))
         recent = load_yaml(BASE / "shared/cards/routinen-kurz.yaml")

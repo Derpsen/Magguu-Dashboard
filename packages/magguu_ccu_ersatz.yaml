@@ -18,8 +18,8 @@ input_boolean:
     icon: mdi:swap-horizontal-circle-outline
 
 automation:
-  # Nur Nachtlicht. Die Direktverknüpfungen bestimmen Farbe und normale Bedienung.
-  # Die am Schalter angeschlossene Hue-Lampe ist bei Aus nicht erreichbar.
+  # Die Direktverknüpfungen schalten zuerst. Nur beim Einschalten einmal
+  # nachsehen, ob die beiden BSL-Ringe rot leuchten. Kein Zugriff auf Hue.
   - alias: CCU-Ersatz Bad Leuchtringe
     id: magguu_ccu_bad_leuchtringe
     mode: restart
@@ -48,6 +48,14 @@ automation:
         condition: state
         entity_id: input_boolean.magguu_ccu_ersatz
         state: "on"
+      # Bei Licht an darf ein Sonnenwechsel die laufende Kontrolle nicht abbrechen.
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: licht_an
+          - condition: state
+            entity_id: switch.badezimmer_badezimmer_licht
+            state: "off"
     action:
       - if:
           - condition: trigger
@@ -55,15 +63,45 @@ automation:
         then:
           - delay:
               seconds: 1
+      - if:
+          - condition: trigger
+            id: licht_an
+        then:
+          - delay:
+              milliseconds: 1500
+          - repeat:
+              for_each: &bad_ringe
+                - light.badezimmer_badezimmer_licht_ch8
+                - light.badezimmer_badezimmer_licht_ch12
+              sequence:
+                - if:
+                    - *ccu_ersatz_an
+                    - condition: state
+                      entity_id: switch.badezimmer_badezimmer_licht
+                      state: "on"
+                    - condition: template
+                      value_template: >-
+                        {% set ring = repeat.item %}
+                        {% set state = states(ring) %}
+                        {% set hs = state_attr(ring, 'hs_color') or [] %}
+                        {{ state == 'off' or (state == 'on' and
+                           (state_attr(ring, 'brightness') | int(0) < 255 or hs | list not in [[0, 100], [360, 100]])) }}
+                  then:
+                    - action: light.turn_on
+                      continue_on_error: true
+                      target:
+                        entity_id: "{{ repeat.item }}"
+                      data:
+                        brightness_pct: 100
+                        hs_color: [0, 100]
+          - stop: "Einschaltkontrolle beendet"
       # Nach der Wartezeit erneut prüfen, auch beim manuellen Start der Aktionen.
       - *ccu_ersatz_an
       - condition: state
         entity_id: switch.badezimmer_badezimmer_licht
         state: "off"
       - condition: state
-        entity_id: &bad_ringe
-          - light.badezimmer_badezimmer_licht_ch8
-          - light.badezimmer_badezimmer_licht_ch12
+        entity_id: *bad_ringe
         state: ["on", "off"]
       - choose:
           - conditions:
@@ -127,6 +165,71 @@ automation:
           entity_id: cover.kinderzimmer_kinderzimmer_rollade
         data:
           position: 0
+
+  # Schlafzimmer: nur neue Tastendrücke, keine wiederhergestellten Zeitstempel.
+  # Der erste echte Druck darf von „unknown“ kommen. Keine Lichtbefehle.
+  - alias: CCU-Ersatz Schlafzimmer Rollläden hoch/Stopp (Taste 2 lang)
+    id: magguu_ccu_schlafzimmer_rolllaeden_auf
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.schlafzimmer_schlafzimmer_licht_ch2
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - &schlafzimmer_lang
+        condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state != 'unavailable'
+             and trigger.to_state is not none
+             and not trigger.to_state.attributes.get('restored', false)
+             and trigger.to_state.attributes.get('event_type') == 'press_long_start'
+             and as_timestamp(trigger.to_state.state, 0) > as_timestamp(trigger.from_state.last_changed) }}
+    action:
+      - if:
+          - &schlafzimmer_faehrt
+            condition: state
+            entity_id: &schlafzimmer_rolllaeden
+              - cover.schlafzimmer_schlafzimmer_rollade_links
+              - cover.schlafzimmer_schlafzimmer_rollade_rechts
+            match: any
+            state: [opening, closing]
+        then:
+          - &schlafzimmer_stopp
+            action: cover.stop_cover
+            target:
+              entity_id: *schlafzimmer_rolllaeden
+        else:
+          - action: cover.open_cover
+            target:
+              entity_id: *schlafzimmer_rolllaeden
+
+  - alias: CCU-Ersatz Schlafzimmer Rollläden runter/Stopp (Taste 1 lang)
+    id: magguu_ccu_schlafzimmer_rolllaeden_zu
+    mode: single
+    max_exceeded: silent
+    trigger:
+      - platform: state
+        entity_id: event.schlafzimmer_schlafzimmer_licht_ch1
+        not_from: unavailable
+    condition:
+      - *ccu_ersatz_an
+      - *schlafzimmer_lang
+    action:
+      - if:
+          - *schlafzimmer_faehrt
+        then:
+          - *schlafzimmer_stopp
+        else:
+          # Nur die Abfahrt sperren, nie Stopp. Kein Warten auf die Tür.
+          - condition: state
+            entity_id: binary_sensor.schlafzimmer_schlafzimmer_fenstertur
+            state: "off"
+          - action: cover.close_cover
+            target:
+              entity_id: *schlafzimmer_rolllaeden
 
   # Hue-Räume Wohnzimmer und Esszimmer: light.wohnzimmer_wohnzimmer und
   # light.esszimmer_esszimmer sind die Raumgruppen der Hue-Bridge (Gerät "Room"

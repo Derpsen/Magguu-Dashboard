@@ -1,6 +1,7 @@
 """CCU-Ersatz: OpenCCU-Programme als HA-Automationen (packages/magguu_ccu_ersatz.yaml)."""
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 import re
 import unittest
@@ -28,8 +29,15 @@ COVERS = [
 ]
 HUE_ROOMS = ["light.wohnzimmer_wohnzimmer", "light.esszimmer_esszimmer"]
 
+BED_UP = "magguu_ccu_schlafzimmer_rolllaeden_auf"
+BED_DOWN = "magguu_ccu_schlafzimmer_rolllaeden_zu"
+BED_DOOR = "binary_sensor.schlafzimmer_schlafzimmer_fenstertur"
+BED_COVERS = ["cover.schlafzimmer_schlafzimmer_rollade_links", "cover.schlafzimmer_schlafzimmer_rollade_rechts"]
+
 # id -> (trigger entity, expected event_type); CCU program numbers in the comments.
 BUTTONS = {
+    BED_UP: ("event.schlafzimmer_schlafzimmer_licht_ch2", "press_long_start"),
+    BED_DOWN: ("event.schlafzimmer_schlafzimmer_licht_ch1", "press_long_start"),
     "magguu_ccu_kinderzimmer_rollade_auf": ("event.kinderzimmer_kinderzimmer_licht_ch2", "press_long_start"),  # 5
     "magguu_ccu_kinderzimmer_rollade_zu": ("event.kinderzimmer_kinderzimmer_licht_ch1", "press_long_start"),  # 6
     "magguu_ccu_wohn_esszimmer_aus": ("event.esszimmer_esszimmer_wandtaster_ch1", "press_short"),  # 7
@@ -51,10 +59,10 @@ def event_template(automation: dict) -> str:
 
 class StructureTest(unittest.TestCase):
     def test_automations_with_unique_ids(self) -> None:
-        self.assertEqual(len(PACKAGE["automation"]), 8)
+        self.assertEqual(len(PACKAGE["automation"]), 10)
         self.assertEqual(set(AUTOMATIONS), set(BUTTONS) | BAD)
         aliases = [a["alias"] for a in PACKAGE["automation"]]
-        self.assertEqual(len(set(aliases)), 8)
+        self.assertEqual(len(set(aliases)), 10)
         self.assertTrue(all(a.startswith("CCU-Ersatz ") for a in aliases))
 
     def test_every_automation_is_gated_by_the_helper_first(self) -> None:
@@ -106,6 +114,10 @@ def ring_actions(main="off", sun="below_horizon", gate="on", **after_delay):
     states = {MAIN: main, "sun.sun": sun, GATE["entity_id"]: gate, RING_TOP: "off", RING_BOTTOM: "on"}
 
     def matches(c):
+        if c["condition"] == "or":
+            return any(map(matches, c["conditions"]))
+        if c["condition"] == "trigger":
+            return c["id"] == "licht_aus"
         assert c["condition"] == "state"
         return all(states[e] in _as_list(c["state"]) for e in _as_list(c["entity_id"]))
 
@@ -113,6 +125,9 @@ def ring_actions(main="off", sun="below_horizon", gate="on", **after_delay):
         return []
     states.update(after_delay)
     for step in BAD_RINGS["action"][1:]:
+        if "if" in step:  # licht_an is tested separately below
+            assert step["if"] == [{"condition": "trigger", "id": "licht_an"}]
+            continue
         if "choose" in step:
             for branch in step["choose"]:
                 if all(map(matches, branch["conditions"])):
@@ -138,6 +153,12 @@ class BadTest(unittest.TestCase):
         self.assertEqual(triggers["start"], {"platform": "homeassistant", "event": "start", "id": "start"})
         self.assertEqual(triggers["ersatz_an"]["entity_id"], "input_boolean.magguu_ccu_ersatz")
 
+    def test_sun_change_cannot_cancel_pending_red_check_in_restart_mode(self):
+        self.assertEqual(BAD_RINGS["condition"], [GATE, {"condition": "or", "conditions": [
+            {"condition": "trigger", "id": "licht_an"},
+            {"condition": "state", "entity_id": MAIN, "state": "off"},
+        ]}])
+
     def test_waits_one_second_only_after_switching_off(self) -> None:
         first = BAD_RINGS["action"][0]
         self.assertEqual(first, {"if": [{"condition": "trigger", "id": "licht_aus"}],
@@ -148,7 +169,7 @@ class BadTest(unittest.TestCase):
         self.assertEqual(ring_actions(), NIGHT)
         self.assertEqual(ring_actions(sun="above_horizon"), OFF)
 
-    def test_direct_links_have_priority(self) -> None:
+    def test_sun_start_and_gate_do_not_force_red(self) -> None:
         for sun in ("above_horizon", "below_horizon", "unavailable", "unknown"):
             self.assertEqual(ring_actions("on", sun), [])
         for branch in BAD_RINGS["action"][-1]["choose"]:
@@ -166,6 +187,68 @@ class BadTest(unittest.TestCase):
         self.assertEqual(ring_actions(**{MAIN: "on"}), [])
         self.assertEqual(ring_actions(**{"sun.sun": "above_horizon"}), OFF)
         self.assertEqual(ring_actions(sun="above_horizon", **{"sun.sun": "below_horizon"}), NIGHT)
+
+
+@unittest.skipUnless(jinja2, "jinja2 not installed")
+class RingCorrectionTest(unittest.TestCase):
+    RED = ("on", 255, (0, 100))
+    DARK = ("off", None, None)
+
+    def corrections(self, top, bottom, main="on", gate="on", between=None):
+        # Feed the actual Jinja predicate the states *after* the delay, not at trigger time.
+        branch = BAD_RINGS["action"][1]
+        self.assertEqual(branch.get("if"), [{"condition": "trigger", "id": "licht_an"}])
+        wait, loop, end = branch["then"]
+        self.assertEqual(wait, {"delay": {"milliseconds": 1500}})
+        self.assertEqual(set(end), {"stop"})  # no fall-through into the night path
+        repeat = loop["repeat"]
+        self.assertEqual(repeat["for_each"], list(RINGS))
+        step, = repeat["sequence"]
+        check_gate, check_main, check_ring = step["if"]
+        self.assertEqual(check_gate, GATE)
+        self.assertEqual(check_main, {"condition": "state", "entity_id": MAIN, "state": "on"})
+        self.assertEqual(check_ring["condition"], "template")
+        self.assertEqual(step["then"], [{
+            "action": "light.turn_on", "continue_on_error": True,
+            "target": {"entity_id": "{{ repeat.item }}"},
+            "data": {"brightness_pct": 100, "hs_color": [0, 100]},
+        }])
+        self.assertNotIn("else", step)
+        env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+        check = env.from_string(check_ring["value_template"])
+        rings = dict(zip(RINGS, (top, bottom)))
+        live = {MAIN: main, GATE["entity_id"]: gate}
+        writes = []
+        for ring in repeat["for_each"]:
+            if all(live[c["entity_id"]] == c["state"] for c in (check_gate, check_main)):
+                value = check.render(repeat={"item": ring}, states=lambda e: rings[e][0],
+                                     state_attr=lambda e, k: rings[e][{"brightness": 1, "hs_color": 2}[k]])
+                if value.strip() == "True":
+                    writes.append(ring)
+            live.update(between or {})
+        return writes
+
+    def test_direct_links_win_when_both_rings_are_already_red(self):
+        self.assertEqual(self.corrections(self.RED, ("on", 255, [0.0, 100.0])), [])
+        self.assertEqual(self.corrections(("on", 255, (360, 100)), self.RED), [])
+        self.assertEqual(self.corrections(self.DARK, self.DARK), list(RINGS))
+
+    def test_only_the_wrong_ring_is_corrected_once(self):
+        for wrong in (self.DARK, ("on", 12, (0, 100)), ("on", 255, None),
+                      ("on", 255, [120, 100]), ("on", 255, [0, 0])):
+            self.assertEqual(self.corrections(wrong, self.RED), [RING_TOP])
+            self.assertEqual(self.corrections(self.RED, wrong), [RING_BOTTOM])
+        for state in ("unavailable", "unknown", None):
+            missing = (state, None, None)
+            self.assertEqual(self.corrections(missing, self.DARK), [RING_BOTTOM])
+            self.assertEqual(self.corrections(self.DARK, missing), [RING_TOP])
+
+    def test_recheck_after_wait_and_before_each_channel(self):
+        for state in ("off", "unknown", "unavailable"):
+            self.assertEqual(self.corrections(self.DARK, self.DARK, main=state), [])
+            self.assertEqual(self.corrections(self.DARK, self.DARK, gate=state), [])
+            for key in (MAIN, GATE["entity_id"]):
+                self.assertEqual(self.corrections(self.DARK, self.DARK, between={key: state}), [RING_TOP])
 
 
 class TargetTest(unittest.TestCase):
@@ -239,8 +322,36 @@ class TargetTest(unittest.TestCase):
 
     def test_covers_are_documented(self) -> None:
         documented = (ROOT / "docs" / "entities.md").read_text(encoding="utf-8")
-        for cover in COVERS:
-            self.assertIn(f"`{cover}`", documented)
+        for entity in (*COVERS, *BED_COVERS, BED_DOOR, BUTTONS[BED_UP][0], BUTTONS[BED_DOWN][0]):
+            self.assertIn(f"`{entity}`", documented)
+
+    def test_bedroom_stop_precedes_door_guard_and_both_directions(self):
+        for key in (BED_UP, BED_DOWN):
+            self.assertIn(key, AUTOMATIONS)
+            step = self.single_action(key)
+            self.assertEqual(step["if"], [{"condition": "state", "entity_id": BED_COVERS,
+                                           "match": "any", "state": ["opening", "closing"]}])
+            self.assertEqual(step["then"], [{"action": "cover.stop_cover", "target": {"entity_id": BED_COVERS}}])
+            self.assertEqual(len(AUTOMATIONS[key]["condition"]), 2)  # gate and event only, never the door
+            idle = step["else"]
+            if key == BED_DOWN:
+                self.assertEqual(idle[0], {"condition": "state", "entity_id": BED_DOOR, "state": "off"})
+                idle = idle[1:]
+            self.assertEqual(idle, [{"action": "cover.open_cover" if key == BED_UP else "cover.close_cover",
+                                     "target": {"entity_id": BED_COVERS}}])
+            for door in ("on", "off", "unknown", "unavailable", None):
+                for left, right in (("open", "closed"), ("opening", "closed"), ("open", "closing")):
+                    moving = any(s in step["if"][0]["state"] for s in (left, right))
+                    sent = []
+                    for action in step["then" if moving else "else"]:
+                        if "condition" in action:
+                            if door != action["state"]:
+                                break
+                        else:
+                            sent.append(action["action"])
+                    expected = ["cover.open_cover"] if key == BED_UP else ["cover.close_cover"] if door == "off" else []
+                    self.assertEqual(sent, ["cover.stop_cover"] if moving else expected, (key, left, right, door))
+
 
 class _State:
     def __init__(self, state: str, event_type: str | None = None) -> None:
@@ -252,10 +363,36 @@ class _State:
 class EventTemplateTest(unittest.TestCase):
     def fires(self, automation_id: str, from_state, to_state) -> bool:
         template = event_template(AUTOMATIONS[automation_id])
-        out = jinja2.Environment().from_string(template).render(
-            trigger={"from_state": from_state, "to_state": to_state}
+        def as_timestamp(value, default=None):
+            try:
+                return datetime.fromisoformat(str(value)).timestamp()
+            except ValueError:
+                return default
+
+        out = jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(template).render(
+            as_timestamp=as_timestamp, trigger={"from_state": from_state, "to_state": to_state}
         )
         return out.strip() == "True"
+
+    def test_bedroom_only_new_long_start_not_restore_or_release(self):
+        for key in (BED_UP, BED_DOWN):
+            self.assertIn(key, AUTOMATIONS)
+            previous = _State("unknown")  # first real press after startup
+            previous.last_changed = "2026-12-21T08:03:00+00:00"
+            for event in EVENT_TYPES:
+                current = _State("2026-12-21T08:04:24+00:00", event)
+                self.assertEqual(self.fires(key, previous, current), event == "press_long_start")
+            current = _State("2026-12-21T08:04:24+00:00", "press_long_start")
+            for old in (None, _State("unavailable")):
+                self.assertFalse(self.fires(key, old, current))
+            for stale in ("2026-12-20T08:04:24+00:00", "unknown", "unavailable"):
+                self.assertFalse(self.fires(key, previous, _State(stale, "press_long_start")))
+            previous.state = "2026-12-21T08:03:00+00:00"
+            self.assertTrue(self.fires(key, previous, current))
+            self.assertFalse(self.fires(key, previous, None))
+            self.assertFalse(self.fires(key, previous, _State(current.state)))
+            current.attributes["restored"] = True
+            self.assertFalse(self.fires(key, previous, current))
 
     def test_short_press_fires_only_on_press_short(self) -> None:
         pressed = "2026-12-20T10:00:00.000+00:00"
