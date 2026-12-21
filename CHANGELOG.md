@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.14.3 – 2026-12-21
+
+### Fixed
+
+- Esszimmer-Wandtaster T1 kurz schaltet jetzt auch das Küchenlicht aus. Nach den Hue-Gruppen in Wohn- und Esszimmer schaltet die Routine beide Homematic-Lichter in Esszimmer und Küche aus, auch wenn Hue einen Fehler meldet. Die Routinenansicht nennt alle drei Räume.
+
 ## 6.14.2 – 2026-12-20
 
 ### Fixed

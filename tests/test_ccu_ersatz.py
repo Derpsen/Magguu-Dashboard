@@ -185,11 +185,13 @@ class TargetTest(unittest.TestCase):
                 "data": {"position": position},
             })
 
-    def test_t1_turns_off_hue_rooms_and_dining_switch(self) -> None:
-        # Hue first: the Homematic switch may power Hue lamps.
+    def test_t1_turns_off_hue_then_dining_and_kitchen_even_on_hue_error(self) -> None:
+        # Hue first while still powered. Only this step may fail without aborting.
         self.assertEqual(AUTOMATIONS["magguu_ccu_wohn_esszimmer_aus"]["action"], [
-            {"action": "light.turn_off", "target": {"entity_id": HUE_ROOMS}},
-            {"action": "switch.turn_off", "target": {"entity_id": "switch.esszimmer_esszimmer_licht"}},
+            {"action": "light.turn_off", "continue_on_error": True, "target": {"entity_id": HUE_ROOMS}},
+            {"action": "switch.turn_off", "target": {"entity_id": [
+                "switch.esszimmer_esszimmer_licht", "switch.kuche_kuche_licht",
+            ]}},
         ])
 
     def test_t2_sets_both_hue_rooms(self) -> None:

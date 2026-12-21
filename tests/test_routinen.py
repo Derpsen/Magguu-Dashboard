@@ -90,6 +90,12 @@ class RoutineTests(unittest.TestCase):
         self.assertTrue(all(r["name"] and r["raum"] and r["regel"] for r in rows))
         self.assertTrue(all(not r["ts"] and r["status"] == "Nicht verfügbar" for r in rows))
 
+    def test_t1_lists_all_three_rooms_under_the_existing_id(self):
+        row = next(r for r in self.rows() if r["key"] == "magguu_ccu_wohn_esszimmer_aus")
+        self.assertEqual(row["name"], "Hue und Lichtschalter aus")
+        self.assertEqual(row["raum"], "Wohnzimmer, Esszimmer und Küche")
+        self.assertEqual(row["regel"], "Wandtaster Esszimmer · T1 kurz")
+
     def test_old_entity_ids_fresh_ids_and_renames(self):
         self.s.put(T3, "on")
         self.s.put(T4, "on")

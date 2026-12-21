@@ -133,9 +133,8 @@ automation:
   # mit den Szenen, Name = Raum). Sie schalten alle Hue-Lampen des Raums auf
   # einmal; einzelne Lampen werden deshalb nicht zusätzlich angesprochen.
 
-  # 7. Esszimmer Wandtaster T1 kurz -> alles aus: Hue Wohn-/Esszimmer und
-  #    das Homematic-Licht Esszimmer. Hue zuerst, falls der Schalter Hue-Lampen
-  #    mit Strom versorgt.
+  # 7. T1 kurz: Hue zuerst, solange die Lampen noch Strom haben.
+  #    Auch bei einem Hue-Fehler beide Homematic-Lichtschalter ausschalten.
   - alias: CCU-Ersatz Wohn- und Esszimmer aus (Wandtaster T1 kurz)
     id: magguu_ccu_wohn_esszimmer_aus
     mode: single
@@ -154,13 +153,16 @@ automation:
              and trigger.to_state.attributes.event_type == 'press_short' }}
     action:
       - action: light.turn_off
+        continue_on_error: true
         target:
           entity_id: &hue_wohn_esszimmer
             - light.wohnzimmer_wohnzimmer
             - light.esszimmer_esszimmer
       - action: switch.turn_off
         target:
-          entity_id: switch.esszimmer_esszimmer_licht
+          entity_id:
+            - switch.esszimmer_esszimmer_licht
+            - switch.kuche_kuche_licht
 
   # 8. Esszimmer Wandtaster T2 kurz -> Hue Wohn- und Esszimmer an, 100 %
   - alias: CCU-Ersatz Hue Wohn- und Esszimmer 100 % (Wandtaster T2 kurz)
