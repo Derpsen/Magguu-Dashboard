@@ -77,7 +77,7 @@ lovelace:
 
 Danach Home Assistant neu starten und die App vollständig neu laden.
 
-Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.5 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
+Auf der System-Seite zeigt die Karte **Dashboard-Version** die installierte Version mit Commit (z. B. `6.14.6 · 002f170`) und ob es ein neueres Release gibt („Neues Release“). Der Vergleich nutzt die öffentliche GitHub-API (`releases/latest`, ohne Token, höchstens stündlich); ist sie nicht erreichbar, steht dort „Update-Prüfung unbekannt“. Ein Update gilt als eingespielt, wenn dort `aktuell mit Release` steht.
 
 ### Release-Pin
 
@@ -119,7 +119,7 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 
 `packages/magguu_ccu_ersatz.yaml` ersetzt die 11 OpenCCU-Programme durch acht Automationen und ergänzt zwei für die Schlafzimmertasten. Alle zehn Aliase beginnen mit „CCU-Ersatz“. Direktverknüpfungen bleiben in der OpenCCU. Alle Automationen laufen nur, wenn `input_boolean.magguu_ccu_ersatz` an ist; neu angelegt ist er aus. Schalter: System-Seite, Karte **CCU-Programme** (Umschalten im Detaildialog).
 
-**Bad-Leuchtringe** (ersetzt die CCU-Programme 1–4, eine Automation mit Sollzustand). Sie läuft bei Bad-Licht an/aus (`switch.badezimmer_badezimmer_licht`), Sonnenauf- und -untergang (`sun.sun`), HA-Start und beim Einschalten von **CCU-Programme**. Nach dem Ausschalten wartet sie 1 s, weil die Direktverknüpfungen die Ringe beim Tastendruck umschalten.
+**Bad-Leuchtringe** (ersetzt die CCU-Programme 1–4, eine Automation mit Sollzustand). Sie läuft bei Bad-Licht an/aus (`switch.badezimmer_badezimmer_licht`), Sonnenauf- und -untergang (`sun.sun`), HA-Start und beim Einschalten von **CCU-Programme**.
 
 | Bad-Licht | Sonne | Ring oben (Kanal 8) | Ring unten (Kanal 12) |
 |---|---|---|---|
@@ -127,9 +127,9 @@ Dieses Repository ist **kein HACS-Dashboard**: YAML-Dashboards und Packages lieg
 | aus | unter dem Horizont | 5 % | 5 % |
 | aus | über dem Horizont | aus | aus |
 
-Beim Einschalten hat die Direktverknüpfung Vorrang. Nach 1,5 s prüft HA einmal je Ring, ob Freigabe und Hauptlicht noch an sind. Nur ausgeschaltete, zu dunkle oder nicht als rot gemeldete Ringe erhalten Rot mit 100 % Helligkeit. Ein nicht erreichbarer oder unbekannter Ring wird einzeln übersprungen. Es gibt keine Wiederholung. Schnelles Umschalten startet die Prüfung für den neuen Zustand neu.
+Beim Einschalten prüft HA die beiden Ringe nach 300 ms. Nur ausgeschaltete, zu dunkle oder nicht als rot gemeldete Ringe erhalten Rot mit 100 % Helligkeit. Beim Ausschalten regelt HA sofort nach: nachts 5 % ohne Farbvorgabe, tagsüber aus. Die gemeldeten Helligkeitswerte 12 und 13 auf der Skala bis 255 gelten beide als 5 %.
 
-Bei ausgeschaltetem Hauptlicht müssen beide Ringe, Schalter und Sonnenstand bekannt sein. HA prüft die Freigabe erneut und ändert die Farbe nicht. Sonnenwechsel, HA-Start und Freigabe lösen keine Rotkorrektur aus.
+Weil die Direktverknüpfungen ihren Zustand verzögert melden können, prüft HA nach dem ersten Durchgang genau einmal nach: beim Einschalten nach weiteren 900 ms, beim Ausschalten nach 1,2 s. HA prüft je Ring die Freigabe, den aktuellen Schalter, den Ringzustand und bei ausgeschaltetem Hauptlicht den Sonnenstand. Korrekte oder nicht erreichbare Ringe werden übersprungen. Schnelles Umschalten ersetzt den laufenden Abgleich. Bei Sonnenwechsel, HA-Start oder Freigabe erfolgt nur ein Abgleich bei ausgeschaltetem Hauptlicht und bekannten Zuständen beider Ringe.
 
 Die Hue-Lampe „Licht Bad“ hängt am selben Schalter und ist bei Aus nicht erreichbar; das ist normal.
 
@@ -153,7 +153,7 @@ Umstellen und testen:
 
 1. In der OpenCCU die 11 Programme deaktivieren (nicht löschen). Direktverknüpfungen nicht ändern.
 2. Auf der System-Seite **CCU-Programme** einschalten.
-3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (beide Hue-Gruppen sowie Esszimmer- und Küchenlicht aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (nach 1,5 s beide Ringe rot, nur bei Bedarf nachgeregelt) und aus (nach etwa 1 s nachts beide Ringe 5 %, tagsüber beide aus). T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
+3. Prüfen: Wandtaster T2 kurz (Hue Wohn- und Esszimmer hell), T2 lang (50 %), T1 kurz (beide Hue-Gruppen sowie Esszimmer- und Küchenlicht aus), T3/T4 kurz, Kinderzimmer Taste 1 und 2 lang, Bad-Licht ein (Rotprüfung nach 300 ms) und aus (sofort nachts 5 %, tagsüber aus). Prüfen, dass die Ringe auch nach der Nachkontrolle richtig leuchten. T3/T4: Küche und alle drei Wohnzimmer-Rollläden fahren gemeinsam; erneut drücken während der Fahrt stoppt alle vier. Jede Automation zeigt unter **Einstellungen → Automationen** ihre Ablaufverfolgung.
 4. Sonnenauf- und -untergang am nächsten Tag kontrollieren.
 
 Zurück: **CCU-Programme** ausschalten und die CCU-Programme wieder aktivieren.

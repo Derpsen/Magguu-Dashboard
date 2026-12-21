@@ -18,8 +18,8 @@ input_boolean:
     icon: mdi:swap-horizontal-circle-outline
 
 automation:
-  # Die Direktverknüpfungen schalten zuerst. Nur beim Einschalten einmal
-  # nachsehen, ob die beiden BSL-Ringe rot leuchten. Kein Zugriff auf Hue.
+  # BSL: sofort dimmen/abschalten, Rot nach 300 ms prüfen. Direktmeldungen
+  # kamen noch nach 944 ms: bei Schalterwechsel einmal ab 1,2 s nachsehen.
   - alias: CCU-Ersatz Bad Leuchtringe
     id: magguu_ccu_bad_leuchtringe
     mode: restart
@@ -59,17 +59,12 @@ automation:
     action:
       - if:
           - condition: trigger
-            id: licht_aus
-        then:
-          - delay:
-              seconds: 1
-      - if:
-          - condition: trigger
             id: licht_an
         then:
           - delay:
-              milliseconds: 1500
-          - repeat:
+              milliseconds: 300
+          - &bad_rot
+            repeat:
               for_each: &bad_ringe
                 - light.badezimmer_badezimmer_licht_ch8
                 - light.badezimmer_badezimmer_licht_ch12
@@ -94,34 +89,64 @@ automation:
                       data:
                         brightness_pct: 100
                         hs_color: [0, 100]
-          - stop: "Einschaltkontrolle beendet"
-      # Nach der Wartezeit erneut prüfen, auch beim manuellen Start der Aktionen.
-      - *ccu_ersatz_an
-      - condition: state
-        entity_id: switch.badezimmer_badezimmer_licht
-        state: "off"
-      - condition: state
-        entity_id: *bad_ringe
-        state: ["on", "off"]
-      - choose:
-          - conditions:
-              - condition: state
-                entity_id: sun.sun
-                state: below_horizon
-            sequence:
-              - action: light.turn_on
-                target:
-                  entity_id: *bad_ringe
-                data:
-                  brightness_pct: 5
-          - conditions:
-              - condition: state
-                entity_id: sun.sun
-                state: above_horizon
-            sequence:
-              - action: light.turn_off
-                target:
-                  entity_id: *bad_ringe
+          - delay:
+              milliseconds: 900
+          - *bad_rot
+        else:
+          - &bad_nachtlicht
+            repeat:
+              for_each: *bad_ringe
+              sequence:
+                - if:
+                    - *ccu_ersatz_an
+                    - condition: state
+                      entity_id: switch.badezimmer_badezimmer_licht
+                      state: "off"
+                    # Start, Freigabe und Sonnenwechsel nur bei bekanntem Paar.
+                    - condition: or
+                      conditions:
+                        - condition: trigger
+                          id: licht_aus
+                        - condition: state
+                          entity_id: *bad_ringe
+                          state: ["on", "off"]
+                  then:
+                    - choose:
+                        - conditions:
+                            - condition: state
+                              entity_id: sun.sun
+                              state: below_horizon
+                            # 5 % werden auf der 0–255-Skala als 12 oder 13 gemeldet.
+                            - condition: template
+                              value_template: >-
+                                {% set state = states(repeat.item) %}
+                                {{ state == 'off' or (state == 'on' and
+                                   state_attr(repeat.item, 'brightness') | int(-1) not in [12, 13]) }}
+                          sequence:
+                            - action: light.turn_on
+                              continue_on_error: true
+                              target:
+                                entity_id: "{{ repeat.item }}"
+                              data:
+                                brightness_pct: 5
+                        - conditions:
+                            - condition: state
+                              entity_id: sun.sun
+                              state: above_horizon
+                            - condition: template
+                              value_template: "{{ states(repeat.item) == 'on' }}"
+                          sequence:
+                            - action: light.turn_off
+                              continue_on_error: true
+                              target:
+                                entity_id: "{{ repeat.item }}"
+          - if:
+              - condition: trigger
+                id: licht_aus
+            then:
+              - delay:
+                  milliseconds: 1200
+              - *bad_nachtlicht
 
   # 5. Kinderzimmer Licht:2 lang -> Rollade Behanghöhe 100 % (offen)
   - alias: CCU-Ersatz Kinderzimmer Rollade auf (Taste 2 lang)

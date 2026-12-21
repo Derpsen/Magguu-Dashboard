@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.14.6 – 2026-12-21
+
+### Fixed
+
+- Bad: Beim Einschalten prüft Home Assistant die Leuchtringe nach 300 ms statt nach 1,5 s. Beim Ausschalten regelt er sofort auf 5 % in der Nacht oder aus am Tag. Eine einmalige Nachkontrolle fängt späte Rückmeldungen ab und korrigiert nur abweichende Ringe.
+
 ## 6.14.5 – 2026-12-21
 
 ### Changed

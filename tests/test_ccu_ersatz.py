@@ -105,37 +105,11 @@ def _as_list(value) -> list:
 
 
 BAD_RINGS = AUTOMATIONS["magguu_ccu_bad_leuchtringe"]
-NIGHT = [{"action": "light.turn_on", "target": {"entity_id": list(RINGS)}, "data": {"brightness_pct": 5}}]
-OFF = [{"action": "light.turn_off", "target": {"entity_id": list(RINGS)}}]
-
-
-def ring_actions(main="off", sun="below_horizon", gate="on", **after_delay):
-    """Evaluate the actual YAML state guards before and after the wait."""
-    states = {MAIN: main, "sun.sun": sun, GATE["entity_id"]: gate, RING_TOP: "off", RING_BOTTOM: "on"}
-
-    def matches(c):
-        if c["condition"] == "or":
-            return any(map(matches, c["conditions"]))
-        if c["condition"] == "trigger":
-            return c["id"] == "licht_aus"
-        assert c["condition"] == "state"
-        return all(states[e] in _as_list(c["state"]) for e in _as_list(c["entity_id"]))
-
-    if not all(map(matches, BAD_RINGS["condition"])):
-        return []
-    states.update(after_delay)
-    for step in BAD_RINGS["action"][1:]:
-        if "if" in step:  # licht_an is tested separately below
-            assert step["if"] == [{"condition": "trigger", "id": "licht_an"}]
-            continue
-        if "choose" in step:
-            for branch in step["choose"]:
-                if all(map(matches, branch["conditions"])):
-                    return branch["sequence"]
-            return step.get("default", [])
-        if not matches(step):
-            return []
-    return []
+RED = ("on", 255, (0, 100))
+DARK = ("off", None, None)
+DIM = ("on", 12, None)
+SUN = "sun.sun"
+ENABLE = GATE["entity_id"]
 
 
 class BadTest(unittest.TestCase):
@@ -159,96 +133,157 @@ class BadTest(unittest.TestCase):
             {"condition": "state", "entity_id": MAIN, "state": "off"},
         ]}])
 
-    def test_waits_one_second_only_after_switching_off(self) -> None:
-        first = BAD_RINGS["action"][0]
-        self.assertEqual(first, {"if": [{"condition": "trigger", "id": "licht_aus"}],
-                                 "then": [{"delay": {"seconds": 1}}]})
-        self.assertIn("choose", BAD_RINGS["action"][-1])
+    def test_fast_first_pass_and_one_bounded_switch_recheck(self):
+        actions = BAD_RINGS["action"]
+        self.assertEqual(len(actions), 1)
+        branch = actions[0]
+        self.assertEqual(branch["if"], [{"condition": "trigger", "id": "licht_an"}])
+        first, red, wait, again = branch["then"]
+        self.assertEqual(first, {"delay": {"milliseconds": 300}})
+        self.assertEqual(wait, {"delay": {"milliseconds": 900}})
+        self.assertEqual(again, red)
+        dim, retry = branch["else"]
+        self.assertIn("repeat", dim)  # no delay before the first night/day check
+        self.assertEqual(retry, {"if": [{"condition": "trigger", "id": "licht_aus"}],
+                                 "then": [{"delay": {"milliseconds": 1200}}, dim]})
 
-    def test_night_both_channels_brightness_only(self) -> None:
-        self.assertEqual(ring_actions(), NIGHT)
-        self.assertEqual(ring_actions(sun="above_horizon"), OFF)
-
-    def test_sun_start_and_gate_do_not_force_red(self) -> None:
-        for sun in ("above_horizon", "below_horizon", "unavailable", "unknown"):
-            self.assertEqual(ring_actions("on", sun), [])
-        for branch in BAD_RINGS["action"][-1]["choose"]:
-            self.assertIn(branch["sequence"], (NIGHT, OFF))
-
-    def test_start_and_activation_require_known_states(self) -> None:
-        self.assertEqual(ring_actions(gate="off"), [])
-        for missing in ("unavailable", "unknown", None):
-            for entity in (MAIN, "sun.sun", GATE["entity_id"], *RINGS):
-                with self.subTest(entity=entity, missing=missing):
-                    self.assertEqual(ring_actions(**{entity: missing}), [])
-
-    def test_changes_during_delay(self) -> None:
-        self.assertEqual(ring_actions(**{GATE["entity_id"]: "off"}), [])
-        self.assertEqual(ring_actions(**{MAIN: "on"}), [])
-        self.assertEqual(ring_actions(**{"sun.sun": "above_horizon"}), OFF)
-        self.assertEqual(ring_actions(sun="above_horizon", **{"sun.sun": "below_horizon"}), NIGHT)
+    def test_only_bsl_targets_and_no_night_color_commands(self):
+        self.assertEqual(len(BAD_RINGS["action"]), 1)
+        branch, = BAD_RINGS["action"]
+        target = {"entity_id": "{{ repeat.item }}"}
+        for path, state in ((branch["then"][1], "on"), (branch["else"][0], "off")):
+            loop = path["repeat"]
+            self.assertEqual(set(loop), {"for_each", "sequence"})
+            self.assertEqual(loop["for_each"], list(RINGS))
+            step, = loop["sequence"]
+            self.assertEqual(step["if"][:2], [GATE, {"condition": "state", "entity_id": MAIN, "state": state}])
+            self.assertNotIn("else", step)
+        red, = branch["then"][1]["repeat"]["sequence"][0]["then"]
+        night, day = branch["else"][0]["repeat"]["sequence"][0]["then"][0]["choose"]
+        self.assertEqual(red, {"action": "light.turn_on", "continue_on_error": True,
+                               "target": target, "data": {"brightness_pct": 100, "hs_color": [0, 100]}})
+        self.assertEqual(night["sequence"], [{"action": "light.turn_on", "continue_on_error": True,
+                                               "target": target, "data": {"brightness_pct": 5}}])
+        self.assertEqual(day["sequence"], [{"action": "light.turn_off", "continue_on_error": True, "target": target}])
 
 
 @unittest.skipUnless(jinja2, "jinja2 not installed")
 class RingCorrectionTest(unittest.TestCase):
-    RED = ("on", 255, (0, 100))
-    DARK = ("off", None, None)
-
-    def corrections(self, top, bottom, main="on", gate="on", between=None):
-        # Feed the actual Jinja predicate the states *after* the delay, not at trigger time.
-        branch = BAD_RINGS["action"][1]
-        self.assertEqual(branch.get("if"), [{"condition": "trigger", "id": "licht_an"}])
-        wait, loop, end = branch["then"]
-        self.assertEqual(wait, {"delay": {"milliseconds": 1500}})
-        self.assertEqual(set(end), {"stop"})  # no fall-through into the night path
-        repeat = loop["repeat"]
-        self.assertEqual(repeat["for_each"], list(RINGS))
-        step, = repeat["sequence"]
-        check_gate, check_main, check_ring = step["if"]
-        self.assertEqual(check_gate, GATE)
-        self.assertEqual(check_main, {"condition": "state", "entity_id": MAIN, "state": "on"})
-        self.assertEqual(check_ring["condition"], "template")
-        self.assertEqual(step["then"], [{
-            "action": "light.turn_on", "continue_on_error": True,
-            "target": {"entity_id": "{{ repeat.item }}"},
-            "data": {"brightness_pct": 100, "hs_color": [0, 100]},
-        }])
-        self.assertNotIn("else", step)
-        env = jinja2.Environment(undefined=jinja2.StrictUndefined)
-        check = env.from_string(check_ring["value_template"])
-        rings = dict(zip(RINGS, (top, bottom)))
-        live = {MAIN: main, GATE["entity_id"]: gate}
+    def replay(self, trigger, top, bottom, *, sun="below_horizon", changes=(), between=None, initial=None):
+        """Walk the actual YAML and Jinja with a virtual clock; apply feedback at its reported time."""
+        live = {MAIN: "on" if trigger == "licht_an" else "off", ENABLE: "on", SUN: sun,
+                RING_TOP: top, RING_BOTTOM: bottom, **(initial or {})}
+        pending = list(changes)
         writes = []
-        for ring in repeat["for_each"]:
-            if all(live[c["entity_id"]] == c["state"] for c in (check_gate, check_main)):
-                value = check.render(repeat={"item": ring}, states=lambda e: rings[e][0],
-                                     state_attr=lambda e, k: rings[e][{"brightness": 1, "hs_color": 2}[k]])
-                if value.strip() == "True":
-                    writes.append(ring)
-            live.update(between or {})
+        clock = 0
+        env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+
+        def matches(c, ring):
+            kind = c["condition"]
+            if kind == "trigger":
+                return c["id"] == trigger
+            if kind == "or":
+                return any(matches(part, ring) for part in c["conditions"])
+            if kind == "state":
+                for entity in _as_list(c["entity_id"]):
+                    value = live[entity][0] if entity in RINGS else live[entity]
+                    if value not in _as_list(c["state"]):
+                        return False
+                return True
+            self.assertEqual(kind, "template")
+            return env.from_string(c["value_template"]).render(
+                repeat={"item": ring}, states=lambda e: live[e][0],
+                state_attr=lambda e, k: live[e][{"brightness": 1, "hs_color": 2}[k]],
+            ).strip() == "True"
+
+        def visit(steps, ring=None):
+            nonlocal clock
+            for step in steps:
+                if "delay" in step:
+                    clock += step["delay"].get("milliseconds", 0) + 1000 * step["delay"].get("seconds", 0)
+                    while pending and pending[0][0] <= clock:
+                        live.update(pending.pop(0)[1])
+                elif "repeat" in step:
+                    loop = step["repeat"]
+                    for entity in loop["for_each"]:
+                        visit(loop["sequence"], entity)
+                        live.update(between or {})
+                elif "if" in step:
+                    passed = all(matches(c, ring) for c in step["if"])
+                    visit(step.get("then" if passed else "else", []), ring)
+                elif "choose" in step:
+                    for option in step["choose"]:
+                        if all(matches(c, ring) for c in option["conditions"]):
+                            visit(option["sequence"], ring)
+                            break
+                elif "condition" in step:
+                    if not matches(step, ring):
+                        return
+                elif "stop" in step:
+                    return
+                else:
+                    self.assertIn(step["action"], ("light.turn_on", "light.turn_off"))
+                    level = step.get("data", {}).get("brightness_pct", 0)
+                    writes.append((clock, ring, level))
+                    live[ring] = {0: DARK, 5: DIM, 100: RED}[level]
+
+        if all(matches(c, None) for c in BAD_RINGS["condition"]):
+            visit(BAD_RINGS["action"])
         return writes
 
-    def test_direct_links_win_when_both_rings_are_already_red(self):
-        self.assertEqual(self.corrections(self.RED, ("on", 255, [0.0, 100.0])), [])
-        self.assertEqual(self.corrections(("on", 255, (360, 100)), self.RED), [])
-        self.assertEqual(self.corrections(self.DARK, self.DARK), list(RINGS))
+    def test_red_at_300_then_repair_only_late_off(self):
+        self.assertEqual(self.replay("licht_an", DARK, DIM, changes=[(944, {RING_TOP: DARK})]),
+                         [(300, RING_TOP, 100), (300, RING_BOTTOM, 100), (1200, RING_TOP, 100)])
+        self.assertEqual(self.replay("licht_an", DARK, DARK, changes=[(290, {RING_TOP: RED, RING_BOTTOM: RED})]), [])
+        self.assertEqual(self.replay("licht_an", RED, RED, changes=[(609, {RING_BOTTOM: DARK})]),
+                         [(1200, RING_BOTTOM, 100)])
 
-    def test_only_the_wrong_ring_is_corrected_once(self):
-        for wrong in (self.DARK, ("on", 12, (0, 100)), ("on", 255, None),
-                      ("on", 255, [120, 100]), ("on", 255, [0, 0])):
-            self.assertEqual(self.corrections(wrong, self.RED), [RING_TOP])
-            self.assertEqual(self.corrections(self.RED, wrong), [RING_BOTTOM])
-        for state in ("unavailable", "unknown", None):
+    def test_night_immediate_then_repair_direct_link_reports(self):
+        self.assertEqual(self.replay("licht_aus", RED, RED, changes=[(348, {RING_TOP: DARK}), (686, {RING_BOTTOM: DARK})]),
+                         [(0, RING_TOP, 5), (0, RING_BOTTOM, 5), (1200, RING_TOP, 5), (1200, RING_BOTTOM, 5)])
+        self.assertEqual(self.replay("licht_aus", DIM, DIM, changes=[(913, {RING_TOP: DARK})]), [(1200, RING_TOP, 5)])
+        self.assertEqual(self.replay("licht_aus", DARK, RED), [(0, RING_TOP, 5), (0, RING_BOTTOM, 5)])
+
+    def test_skip_correct_rings_and_handle_brightness_rounding(self):
+        self.assertEqual(self.replay("licht_aus", DIM, ("on", 13, (0, 100))), [])
+        self.assertEqual(self.replay("licht_an", RED, ("on", 255, (360, 100))), [])
+        for wrong in (DARK, ("on", 12, (0, 100)), ("on", 255, None), ("on", 255, [120, 100]), ("on", 255, [0, 0])):
+            self.assertEqual(self.replay("licht_an", wrong, RED), [(300, RING_TOP, 100)])
+            self.assertEqual(self.replay("licht_an", RED, wrong), [(300, RING_BOTTOM, 100)])
+
+    def test_day_and_changed_sun_are_evaluated_per_pass(self):
+        self.assertEqual(self.replay("licht_aus", RED, DARK, sun="above_horizon", changes=[(913, {RING_BOTTOM: RED})]),
+                         [(0, RING_TOP, 0), (1200, RING_BOTTOM, 0)])
+        self.assertEqual(self.replay("licht_aus", DIM, DIM, changes=[(500, {SUN: "above_horizon"})]),
+                         [(1200, RING_TOP, 0), (1200, RING_BOTTOM, 0)])
+        self.assertEqual(self.replay("licht_aus", DARK, DARK, sun="above_horizon", changes=[(500, {SUN: "below_horizon"})]),
+                         [(1200, RING_TOP, 5), (1200, RING_BOTTOM, 5)])
+
+    def test_start_sun_and_activation_only_reconcile_once_with_known_states(self):
+        for trigger in ("sonne", "start", "ersatz_an"):
+            self.assertEqual(self.replay(trigger, DARK, DIM, changes=[(600, {RING_TOP: DARK})]), [(0, RING_TOP, 5)])
+            self.assertEqual(self.replay(trigger, DARK, DARK, initial={MAIN: "on"}), [])
+            for key in (MAIN, SUN, ENABLE, *RINGS):
+                self.assertEqual(self.replay(trigger, RED, RED, initial={key: ("unknown", None, None) if key in RINGS else "unknown"}), [])
+
+    def test_recheck_gate_and_direction_at_each_delay_and_between_rings(self):
+        for trigger, switched, level in (("licht_an", "off", 100), ("licht_aus", "on", 5)):
+            for change in ({MAIN: switched}, {ENABLE: "off"}, {MAIN: "unknown"}, {ENABLE: "unavailable"}):
+                self.assertEqual(self.replay(trigger, DARK, DARK, initial=change), [])
+                self.assertEqual(self.replay(trigger, DARK, DARK, between=change), [(300 if level == 100 else 0, RING_TOP, level)])
+                correct = RED if level == 100 else DIM
+                self.assertEqual(self.replay(trigger, correct, correct, changes=[(944, {RING_TOP: DARK, **change})]), [])
+        self.assertEqual(self.replay("licht_an", DARK, DARK, changes=[(150, {ENABLE: "off"})]), [])
+        self.assertEqual(self.replay("licht_an", DARK, DARK, changes=[(150, {MAIN: "off"})]), [])
+
+    def test_unavailable_ring_or_sun_never_written(self):
+        for state in ("unknown", "unavailable", None):
             missing = (state, None, None)
-            self.assertEqual(self.corrections(missing, self.DARK), [RING_BOTTOM])
-            self.assertEqual(self.corrections(self.DARK, missing), [RING_TOP])
-
-    def test_recheck_after_wait_and_before_each_channel(self):
-        for state in ("off", "unknown", "unavailable"):
-            self.assertEqual(self.corrections(self.DARK, self.DARK, main=state), [])
-            self.assertEqual(self.corrections(self.DARK, self.DARK, gate=state), [])
-            for key in (MAIN, GATE["entity_id"]):
-                self.assertEqual(self.corrections(self.DARK, self.DARK, between={key: state}), [RING_TOP])
+            self.assertEqual(self.replay("licht_an", missing, DARK), [(300, RING_BOTTOM, 100)])
+            self.assertEqual(self.replay("licht_aus", DARK, missing), [(0, RING_TOP, 5)])
+            self.assertEqual(self.replay("licht_aus", RED, RED, sun=state), [])
+            self.assertEqual(self.replay("licht_aus", DIM, DIM, changes=[(900, {SUN: state, RING_TOP: DARK})]), [])
+            self.assertEqual(self.replay("licht_an", RED, RED, changes=[(900, {RING_BOTTOM: missing})]), [])
 
 
 class TargetTest(unittest.TestCase):

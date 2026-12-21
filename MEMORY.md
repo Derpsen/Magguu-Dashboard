@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.14.5` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.5`, kein automatisches Ausrollen von main.
+- Version `6.14.6` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.5`, kein automatisches Ausrollen von main.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -42,7 +42,7 @@ Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht-Admins können `shell_command.magguu_dashboard_update` direkt aufrufen. Nicht in YAML schließbar. Marco hat einen Admin-User; die Karte muss nicht an eine User-ID gebunden werden, solange er keine ID ins Repo gibt.
 - Neue Dateien und Paketänderungen erreichen HA über **Dashboard aktualisieren** erst mit einem neuen Release plus angehobenem Pin (README „Release-Pin“). Dashboard-Tags hat Marco für den Update-Pin freigegeben; MagguuUI-Tags nicht.
-- CCU-Ersatz (`packages/magguu_ccu_ersatz.yaml`): Bad: Direktverknüpfungen zuerst, nach Licht an einmalig nach 1,5 s je Ring bei Bedarf Rot 100 %. Bei Licht aus nachts beide 5 %, tagsüber beide aus. Schlafzimmer: CH2 lang öffnet beide Rollläden, CH1 lang schließt beide ohne Türbedingung. Fährt einer, stoppen beide. Physische Kanalzuordnung ungeprüft. Wandtaster nach Marco: T1 kurz = zuerst Hue Wohn- und Esszimmer aus, danach Homematic Esszimmer und Küche aus (`continue_on_error` nur beim Hue-Schritt), T2 kurz/lang = Hue beider Räume 100/50 % (Hue-Raumgruppen, keine CCU-Virtuellen).
+- CCU-Ersatz (`packages/magguu_ccu_ersatz.yaml`): Bad: Rot 100 % nach 300 ms prüfen, bei Licht aus sofort nachts 5 % (12/13 von 255), tagsüber aus. Wegen später Direktmeldungen bis +944 ms einmal nachprüfen (an: weitere 900 ms, aus: 1,2 s). Je Ring nur Abweichungen korrigieren; Freigabe und Zustand neu lesen, `mode: restart`. Schlafzimmer: CH2 lang öffnet beide Rollläden, CH1 lang schließt beide ohne Türbedingung. Fährt einer, stoppen beide. Physische Kanalzuordnung ungeprüft. Wandtaster nach Marco: T1 kurz = zuerst Hue Wohn- und Esszimmer aus, danach Homematic Esszimmer und Küche aus (`continue_on_error` nur beim Hue-Schritt), T2 kurz/lang = Hue beider Räume 100/50 % (Hue-Raumgruppen, keine CCU-Virtuellen).
 - `pipx run zizmor` in `quality.yml` hat keinen Hash-Pin (pipx kann das nicht; nur CI, gering).
 - flock im HA-Container unbestätigt. mkdir-Lock: kleine TOCTOU-Lücke, kein Owner-Token, nur wenn flock fehlt.
 - Update-Hinweis: unauthentifizierte GitHub-API (`releases/latest`, `target_commitish`), stündlich, bei Fehler `unbekannt`. Ein Release ohne `--target <volle sha>` liefert einen Branchnamen und damit `unbekannt`. Gibt es ein neueres Release, als in `/config` gepinnt ist, zeigt die Karte „Neues Release“, bis der Pin dort angehoben ist (README „Release-Pin“, Schritt 4).
