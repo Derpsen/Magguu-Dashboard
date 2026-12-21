@@ -79,19 +79,22 @@
           entity: sensor.magguu_offene_fenster
           primary: Öffnungen
           secondary: "{{ (states(entity) | float) | round(0) | int ~ ' geöffnet' if states(entity) | is_number else 'Nicht verfügbar' }}"
-          icon: "{{ 'mdi:window-open-variant' if states(entity) | int(0) > 0 else 'mdi:window-closed-variant' }}"
-          icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' }}"
+          icon: "{{ 'mdi:window-open-variant' if states(entity) | int(0) > 0 else 'mdi:window-closed-variant' if states(entity) | is_number else 'mdi:help-circle-outline' }}"
+          icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' if states(entity) | is_number else 'grey' }}"
           tap_action: {action: more-info}
           card_mod: *security_card
         - type: custom:mushroom-template-card
           entity: sensor.openccu_servicemeldungen
           primary: OpenCCU
           secondary: >-
-            {% set alarms = states('sensor.openccu_alarmmeldungen') | int(0) %}
+            {% set alarm_state = states('sensor.openccu_alarmmeldungen') %}
+            {% set service_state = states('sensor.magguu_openccu_meldungstext') %}
             {% set summary = state_attr('sensor.magguu_openccu_meldungstext', 'summary') %}
-            {% if alarms > 0 %}
-              {{ alarms }} Alarmmeldung(en)
-            {% elif states('sensor.magguu_openccu_meldungstext') | int(0) > 0 %}
+            {% if not (alarm_state | is_number) or not (service_state | is_number) %}
+              Meldungen nicht verfügbar
+            {% elif alarm_state | int(0) > 0 %}
+              {{ alarm_state | int(0) }} Alarmmeldung(en)
+            {% elif service_state | int(0) > 0 %}
               {{ summary }}
             {% else %}
               Keine Meldungen
@@ -99,8 +102,11 @@
           multiline_secondary: true
           icon: mdi:alarm-light-outline
           icon_color: >-
-            {{ 'red' if states('sensor.openccu_alarmmeldungen') | int(0) > 0
-               else 'orange' if states('sensor.magguu_openccu_meldungstext') | int(0) > 0
+            {% set alarm_state = states('sensor.openccu_alarmmeldungen') %}
+            {% set service_state = states('sensor.magguu_openccu_meldungstext') %}
+            {{ 'red' if alarm_state | is_number and alarm_state | int(0) > 0
+               else 'orange' if service_state | is_number and service_state | int(0) > 0
+               else 'grey' if not (alarm_state | is_number) or not (service_state | is_number)
                else 'green' }}
           tap_action: {action: more-info}
           card_mod: *security_card

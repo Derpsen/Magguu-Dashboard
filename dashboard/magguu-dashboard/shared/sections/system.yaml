@@ -41,7 +41,7 @@
       secondary: "{{ state_attr('sensor.magguu_openccu_meldungstext', 'summary') }}"
       multiline_secondary: true
       icon: mdi:alert-circle-outline
-      icon_color: "{{ 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
+      icon_color: "{{ 'grey' if not states('sensor.magguu_openccu_meldungstext') | is_number else 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
       tap_action: {action: more-info}
       card_mod: *status_card
     - type: custom:mushroom-template-card

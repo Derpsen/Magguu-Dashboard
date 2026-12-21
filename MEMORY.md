@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.14.6` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.6`, kein automatisches Ausrollen von main.
+- Version `6.14.7` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.6`, kein automatisches Ausrollen von main.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -28,8 +28,9 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht erreichbar: eine Quelle. Sensor und Liste filtern `unavailable` auf light/switch/climate/cover/media_player, ohne Bad-Licht und Festavia. Wetter und `unknown` zählen nicht. Jinja-Filter vor dem `+` in eine `{% set %}`-Variable legen. Test `tests/test_unavailable_source.py`. Im echten HA ungetestet.
+- Sicherheitsstatus `pruefen`, wenn Alarm- oder Öffnungszahl keine Zahl ist. `sensor.magguu_offene_fenster` ist nicht verfügbar, solange eine überwachte Öffnung unbekannt ist. Wohnzimmer-Öffnung ist nur dann `off`, wenn Fenster und Tür bekannt geschlossen sind; sonst schließen Gute Nacht und Filmabend die Rollläden nicht. Abwesenheit zählt die Bad-Ringe ch8/ch12 nicht, die Lichtgruppe enthält sie weiter. Wartungstext nennt die Homematic-Batterien, die der Zähler schon enthielt. Test `tests/test_status_truth.py`.
 - Als Nächstes: vier Karten unter `dashboard/magguu-dashboard/shared/cards/next-events/`. Getrennte Dateien, weil eine Liste nicht in die cards-Liste der Hülle darf und die Section je Gerät anders ist (Tablet: Untertitel und `column_span: 2`).
-- Release-Pin: `update-ha.sh` lädt nur das Asset in `ARCHIVE_URL` mit passender `ARCHIVE_SHA256` (erster Pin `v6.10.4` = `002f170`, aktuell `v6.11.0` = `4757cf5`). Pin nur über `tools/release-pin.sh`. Der Updater in `/config` bleibt nach einer Installation erhalten (Archive tragen den vorherigen Pin). Ein neueres Release ersetzt ihn nur über das Asset `magguu-dashboard-update.sh` nach dem SHA-256-Digest von GitHub, nie über `main`, nie als Downgrade. Tag `v6.10.4` wurde per Ruleset-Bypass angelegt (Tag-Erstellung ist eingeschränkt).
+- Release-Pin: `update-ha.sh` lädt nur das Asset in `ARCHIVE_URL` mit passender `ARCHIVE_SHA256` (erster Pin `v6.10.4` = `002f170`, aktuell `v6.14.6`). Pin nur über `tools/release-pin.sh`. Der Updater in `/config` bleibt nach einer Installation erhalten (Archive tragen den vorherigen Pin). Ein neueres Release ersetzt ihn nur über das Asset `magguu-dashboard-update.sh` nach dem SHA-256-Digest von GitHub, nie über `main`, nie als Downgrade. Tag `v6.10.4` wurde per Ruleset-Bypass angelegt (Tag-Erstellung ist eingeschränkt).
 - Update-Zeitlimit: Archiv-curl `--retry 1 --retry-delay 2 --retry-max-time 25 --connect-timeout 10 --max-time 15`, dazu zwei kurze Abfragen à 5 s. Summe max. 42 s. HA bricht `shell_command` nach 60 s ab. Zeitlimit endet als „Fehlgeschlagen“, nicht als „Aktualisierung läuft“. Ein Neustart mitten im Lauf setzt denselben Status auf Fehlgeschlagen, aber nur solange er noch „Aktualisierung läuft“ ist.
 - `validate.py` lehnt `custom:grid-layout` und den View-Schlüssel `layout` ab. Theme-Tokens `--mag-space-page-*`, `--mag-content-max-width*` und `--mag-space-navbar-clearance` bleiben im Theme. Datei etwa 996 Zeilen.
 - button-card: ein `'` in einem YAML-Single-Quote beendet den String, der Rest wird still Kommentar, YAML bleibt gültig. Im JS nur Doppelquotes. `variables` kann beim Kaltstart fehlen (`variables?.x`). Dark-`secondary-text-color` `#9da1b4`, damit der Hero-Worst-Case 4.5:1 erreicht (gemessen 4.55).
@@ -61,6 +62,14 @@ Details und Sperren in `AGENTS.md`. Addon live **v12.1.10**. Whisper Messenger r
 - CI-Alarm nur Actions, Secrets nie loggen. Issue-Routing liest nie den Issue-Body.
 - `magguu-drift.py` nicht übernehmen: die Checks zielen auf Addon/Node/Docker und melden hier einen falschen Button-Fehler. `tools/drift-check.sh` bleibt. `quality.yml` ignoriert Markdown nicht, damit der Drift-Check auch bei reinen Doku-Änderungen läuft.
 - Archiv `docs/AGENTS-ARCHIVE.md` ist vom Namens-Check ausgenommen (Muster `*AGENTS-ARCHIVE.md`), weil die Kopie bytegleich zu `AGENTS.md` bleiben muss und alte Bann-Namen enthält. `docs/MEMORY-ARCHIVE.md` fällt unter `*MEMORY*`.
+
+## Hard-refactor ROI backlog
+
+Stand 6.14.7, kein weiterer Schnitt ohne Beleg:
+
+- Hue-Raumgruppe und Einzelmitglied werden in `magguu_lichter_an` und den Raumzählern beide gezählt. `expand` klappt Hue-Gruppen nicht auf. Nicht geändert: ohne die live `entity_id` der Gruppen wäre das Weglassen der Gruppe ein Unterzählen.
+- `taste_kurz` und `taste_lang` prüfen keinen neueren Zeitstempel. Der Schlafzimmer-Schutz bleibt die engere Fassung. Kein Beleg, dass die anderen Tasten einen wiederhergestellten Druck auslösen.
+- Fünf Hue-Lichter im Esszimmer stehen nicht in `docs/entities.md`. IDs fehlen, nicht geraten.
 
 ## Hard-Refactor (offen)
 

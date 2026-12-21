@@ -139,7 +139,7 @@ class GermanFormatTests(unittest.TestCase):
                     seen += 1
                     for value, shown in (("34.5", "34,5"), ("100.0", "100")):
                         out = self.render_with(text, value)
-                        if "geöffnet" not in text:  # Anzahl, ganzzahlig
+                        if "geöffnet" not in text and "Alarmmeldung" not in text:  # Anzahl, ganzzahlig
                             self.assertIn(shown, out, (name, card.get("primary")))
                         self.assertNotRegex(out, r"\d\.\d", (name, card.get("primary")))
                     self.assertNotIn("Charging", self.render_with(text, "55"))

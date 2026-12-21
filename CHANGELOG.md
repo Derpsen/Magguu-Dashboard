@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.14.7 – 2026-12-21
+
+### Fixed
+
+- Sicherheit: Ein nicht verfügbarer Alarm- oder Öffnungswert gilt als „prüfen“, nicht als sicher. Die Öffnungszahl wird nicht verfügbar, solange eine überwachte Öffnung unbekannt ist. Hero und Sicherheitskacheln zeigen dann keinen grünen „alles zu“-Zustand.
+- Wohnzimmer: Gute Nacht und Filmabend schließen die Rollläden nur, wenn Fenster und Tür bekannt und geschlossen sind. Eine offene Öffnung bleibt offen, auch wenn die andere unbekannt ist.
+- Abwesenheit: Die Bad-Leuchtringe zählen nicht als vergessenes Licht. Die Lichtgruppe schaltet sie weiter mit aus.
+- Wartung: Eine niedrige Homematic-Batterie steht im Text, nicht nur in der Zahl.
+
 ## 6.14.6 – 2026-12-21
 
 ### Fixed
