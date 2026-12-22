@@ -78,7 +78,7 @@
         - type: custom:mushroom-template-card
           entity: sensor.magguu_offene_fenster
           primary: Öffnungen
-          secondary: "{{ (states(entity) | float) | round(0) | int ~ ' geöffnet' if states(entity) | is_number else 'Nicht verfügbar' }}"
+          secondary: "{{ ('Mindestens ' if state_attr(entity, 'unbekannt') | int(0) > 0 else '') ~ (states(entity) | float) | round(0) | int ~ ' geöffnet' if states(entity) | is_number else 'Nicht verfügbar' }}"
           icon: "{{ 'mdi:window-open-variant' if states(entity) | int(0) > 0 else 'mdi:window-closed-variant' if states(entity) | is_number else 'mdi:help-circle-outline' }}"
           icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' if states(entity) | is_number else 'grey' }}"
           tap_action: {action: more-info}

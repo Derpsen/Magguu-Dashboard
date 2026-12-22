@@ -111,6 +111,7 @@ hero_v5:
         const windows = Number(windowState);
         const windowsKnown = Number.isFinite(windows);
         const windowsOpen = windowsKnown && windows > 0;
+        const windowsPartial = Number(S('sensor.magguu_offene_fenster')?.attributes?.unbekannt) > 0;
         const battery = S('sensor.iphone_von_marco_battery_level');
         const avg = S('sensor.magguu_durchschnittstemperatur');
         const home = S('person.magguu')?.state === 'home';
@@ -119,7 +120,7 @@ hero_v5:
         return `<div class="v5-pills">
           ${pill(home?'mdi:home-account':'mdi:account-arrow-right-outline',home?'Marco zuhause':'Marco unterwegs',home?'var(--mag-accent-success, #79d98c)':'var(--mag-text-muted, #9aa0b4)')}
           ${pill('mdi:lightbulb-group',`${lights} an`,lights?'var(--mag-accent-light, #ffd166)':'var(--mag-text-muted, #9aa0b4)')}
-          ${pill(windowsOpen?'mdi:window-open-variant':'mdi:window-closed-variant',windowsKnown?(windowsOpen?`${windows} offen`:'Alles zu'):'—',windowsKnown?(windowsOpen?'var(--mag-accent-warning, #ff9f43)':'var(--mag-accent-success, #79d98c)'):'var(--mag-text-muted, #9aa0b4)')}
+          ${pill(windowsOpen?'mdi:window-open-variant':'mdi:window-closed-variant',windowsKnown?(windowsOpen?`${windowsPartial?'mind. ':''}${windows} offen`:'Alles zu'):'—',windowsKnown?(windowsOpen?'var(--mag-accent-warning, #ff9f43)':'var(--mag-accent-success, #79d98c)'):'var(--mag-text-muted, #9aa0b4)')}
           ${pill('mdi:thermometer',Number.isFinite(parseFloat(avg?.state))?`${de(avg.state)} °C`:'—','var(--mag-accent-cover, #71b7ff)')}
           ${pill('mdi:battery',Number.isFinite(parseFloat(battery?.state))?`${de(battery.state)} %`:'—','var(--mag-accent-media, #b48cff)')}
         </div>`;

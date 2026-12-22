@@ -4,7 +4,7 @@ Datierte Historie (Runden, Rollbacks, Recherche, überholte Sync-Stände) liegt 
 
 ## Ziel
 
-YAML-Dashboard für Handy, Tablet und Desktop, wie eine Smart-Home-App, nicht wie lose Lovelace-Karten. Version aktuell `6.14.7`. Quelle ist `VERSION` (Format `X.Y.Z` oder `X.Y.Z-dev`).
+YAML-Dashboard für Handy, Tablet und Desktop, wie eine Smart-Home-App, nicht wie lose Lovelace-Karten. Version aktuell `6.14.8`. Quelle ist `VERSION` (Format `X.Y.Z` oder `X.Y.Z-dev`).
 
 ## Arbeitsort und Meldung
 

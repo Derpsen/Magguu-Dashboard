@@ -25,6 +25,25 @@ cards:
       tap_action:
         action: more-info
       card_mod: !include ../styles/status.yaml
+  # Zähler ohne Wert: kein Kontakt bekannt offen, mindestens einer ohne Meldung (6.14.8).
+  - type: conditional
+    grid_options:
+      columns: full
+      rows: auto
+    conditions:
+      - entity: sensor.magguu_offene_fenster
+        state: unavailable
+    card:
+      type: custom:mushroom-template-card
+      entity: sensor.magguu_offene_fenster
+      primary: Nicht alle Öffnungen bekannt
+      secondary: Mindestens ein Kontakt meldet keinen Wert
+      multiline_secondary: true
+      icon: mdi:help-circle-outline
+      icon_color: orange
+      tap_action:
+        action: more-info
+      card_mod: !include ../styles/status.yaml
   - type: conditional
     grid_options:
       columns: full

@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.14.8 – 2026-12-22
+
+### Fixed
+
+- Abwesenheit: Ein ausgefallener Fensterkontakt schaltet die Warnung nicht mehr ab. Ein bekannt offenes Fenster oder ein eingeschaltetes Licht wird weiter gemeldet (Fehler aus 6.14.7). Sind Öffnungen unbekannt und ist sonst nichts auffällig, bleibt die Warnung nicht verfügbar.
+- Öffnungen: Der Zähler ist verfügbar, sobald eine Öffnung bekannt offen ist oder alle bekannt sind. 0 erscheint nur, wenn alle bekannt geschlossen sind. Fehlt ein Kontakt, steht die Zahl als Mindestwert da („mind. 1 offen“, „nicht alle Öffnungen bekannt“).
+- „Jetzt wichtig“ und die Spalte „Fenster & Türen“ nennen fehlende Kontakte, statt nichts zu zeigen.
+
 ## 6.14.7 – 2026-12-21
 
 ### Fixed

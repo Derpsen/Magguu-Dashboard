@@ -216,7 +216,7 @@ cards:
     card:
       type: custom:mushroom-template-card
       entity: sensor.magguu_offene_fenster
-      primary: Fenster oder Türen geöffnet
+      primary: "{{ 'Fenster oder Türen geöffnet' if states(entity) | is_number else 'Öffnungen prüfen' }}"
       secondary: "{{ state_attr('sensor.magguu_wichtigster_hinweis', 'summary') }}"
       icon: mdi:window-open-variant
       icon_color: orange

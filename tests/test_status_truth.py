@@ -59,7 +59,7 @@ def render(template: str, values: dict, groups: dict | None = None, entity: str 
 
     def states(entity_id: str) -> str:
         raw = values.get(entity_id, "unknown")
-        return raw if isinstance(raw, str) else "unknown"
+        return raw if isinstance(raw, str) else raw.get("state", "unknown")
 
     def expand(target):
         ids = [target] if isinstance(target, str) else list(target)
@@ -81,6 +81,9 @@ def render(template: str, values: dict, groups: dict | None = None, entity: str 
         is_state=lambda entity_id, expected: states(entity_id) == expected,
         state_attr=lambda entity_id, key: values[entity_id].get(key) if isinstance(values.get(entity_id), dict) else None,
         expand=expand,
+        is_number=is_number,
+        as_timestamp=lambda value, default=None: default,
+        today_at=lambda *args: None,
     )
     return env.from_string(template).render(entity=entity).strip()
 
@@ -136,7 +139,7 @@ class SecurityTests(unittest.TestCase):
     def test_missing_opening_count_is_not_reported_as_safe(self) -> None:
         values = self.values(**{"sensor.magguu_offene_fenster": "unavailable"})
         self.assertEqual(render(self.sensor["state"], values), "pruefen")
-        self.assertIn("Öffnungen sind nicht verfügbar", render(self.sensor["attributes"]["summary"], values))
+        self.assertIn("Nicht alle Öffnungen bekannt", render(self.sensor["attributes"]["summary"], values))
 
     def test_known_clear_state_stays_safe(self) -> None:
         values = self.values()
@@ -188,6 +191,145 @@ class SecurityTests(unittest.TestCase):
         self.assertNotIn("Alles zu", out)
         self.assertNotIn("NaN", out)
         self.assertIn("—", out)
+
+
+class PartialOutageTests(unittest.TestCase):
+    """Von den Kontakten bis zur Karte: bekannt offen schlägt unbekannt."""
+
+    GROUPS = {"group.magguu_alle_lichter": [*RINGS, "switch.kuche_kuche_licht"]}
+    LOST = {"binary_sensor.kinderzimmer_kinderzimmer_fenster": "unavailable"}
+    OPEN = {"binary_sensor.schlafzimmer_schlafzimmer_fenstertur": "on"}
+    LIGHT = {"switch.kuche_kuche_licht": "on"}
+
+    def house(self, *changes: dict, person: str = "not_home") -> dict:
+        values = {
+            **CLOSED,
+            "person.magguu": person,
+            "sensor.openccu_alarmmeldungen": "0",
+            "sensor.magguu_openccu_meldungstext": "0",
+            "sensor.magguu_nicht_verfuegbar": "0",
+            "sensor.magguu_updates_verfuegbar": "0",
+            "switch.kuche_kuche_licht": "off",
+            **{ring: "on" for ring in RINGS},
+        }
+        for change in changes:
+            values.update(change)
+        for entity_id in ("sensor.magguu_offene_fenster", "binary_sensor.magguu_abwesenheitswarnung",
+                          "sensor.magguu_sicherheitsstatus", "sensor.magguu_wichtigster_hinweis"):
+            values[entity_id] = self.evaluate(entity_id.split(".")[1], values)
+        return values
+
+    def evaluate(self, unique_id: str, values: dict) -> dict:
+        """Wie Home Assistant: nicht verfügbar heißt auch keine Attribute."""
+        item = entry(unique_id)
+        if render(item.get("availability", "True"), values, self.GROUPS) != "True":
+            return {"state": "unavailable"}
+        state = render(item["state"], values, self.GROUPS)
+        result = {"state": {"True": "on", "False": "off"}.get(state, state)}
+        for key, template in item.get("attributes", {}).items():
+            result[key] = render(template, values, self.GROUPS)
+        return result
+
+    def test_every_single_contact_may_fail_without_hiding_an_open_one(self) -> None:
+        contacts = {
+            "wz_fenster": ["binary_sensor.wohnzimmer_wohnzimmer_fenster"],
+            "wz_tuer": ["sensor.wohnzimmer_wohnzimmer_fenstertur",
+                        "binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand"],
+            "kueche": ["sensor.kuche_kuche_fenstertur", "binary_sensor.kuche_kuche_fenstertur_fensterzustand"],
+            "schlafzimmer": ["binary_sensor.schlafzimmer_schlafzimmer_fenstertur"],
+            "kinderzimmer": ["binary_sensor.kinderzimmer_kinderzimmer_fenster"],
+        }
+        for lost, ids in contacts.items():
+            for gone in ("unknown", "unavailable"):
+                missing = {entity_id: gone for entity_id in ids}
+                counter = self.house(missing)["sensor.magguu_offene_fenster"]
+                self.assertEqual(counter, {"state": "unavailable"}, (lost, gone))
+                for other, other_ids in contacts.items():
+                    if other == lost:
+                        continue
+                    value = "on" if other_ids[0].startswith("binary_sensor") else "tilted"
+                    counter = self.house(missing, {other_ids[0]: value})["sensor.magguu_offene_fenster"]
+                    self.assertEqual(counter, {"state": "1", "unbekannt": "1"}, (lost, gone, other))
+
+    def test_one_of_two_door_channels_is_enough(self) -> None:
+        values = self.house({"sensor.kuche_kuche_fenstertur": "unavailable"})
+        self.assertEqual(values["sensor.magguu_offene_fenster"], {"state": "0", "unbekannt": "0"})
+
+    def test_open_contact_warns_while_another_is_unknown(self) -> None:
+        values = self.house(self.LOST, self.OPEN)
+        warning = values["binary_sensor.magguu_abwesenheitswarnung"]
+        self.assertEqual(warning["state"], "on")
+        self.assertEqual(warning["summary"], "1 Öffnung(en) offen · nicht alle Öffnungen bekannt")
+        self.assertEqual(values["sensor.magguu_sicherheitsstatus"]["state"], "kritisch")
+        self.assertEqual(values["sensor.magguu_wichtigster_hinweis"]["state"], "abwesend")
+
+    def test_light_warns_while_a_contact_is_unknown(self) -> None:
+        values = self.house(self.LOST, self.LIGHT)
+        warning = values["binary_sensor.magguu_abwesenheitswarnung"]
+        self.assertEqual(warning["state"], "on")
+        self.assertEqual(warning["summary"], "1 Licht(er) an · nicht alle Öffnungen bekannt")
+        self.assertEqual(values["sensor.magguu_sicherheitsstatus"]["state"], "kritisch")
+
+    def test_unknown_contact_alone_is_never_all_clear(self) -> None:
+        for person in ("home", "not_home"):
+            values = self.house(self.LOST, person=person)
+            security = values["sensor.magguu_sicherheitsstatus"]
+            self.assertEqual(security["state"], "pruefen", person)
+            self.assertIn("Nicht alle Öffnungen bekannt", security["summary"])
+            hint = values["sensor.magguu_wichtigster_hinweis"]
+            self.assertEqual(hint["state"], "oeffnungen", person)
+            self.assertEqual(hint["summary"], "Nicht alle Öffnungen bekannt")
+        self.assertEqual(values["binary_sensor.magguu_abwesenheitswarnung"], {"state": "unavailable"})
+
+    def test_at_home_the_absence_warning_is_simply_off(self) -> None:
+        values = self.house(self.LOST, self.LIGHT, person="home")
+        self.assertEqual(values["binary_sensor.magguu_abwesenheitswarnung"]["state"], "off")
+
+    def test_unknown_person_keeps_the_warning_unavailable(self) -> None:
+        values = self.house(self.OPEN, person="unknown")
+        self.assertEqual(values["binary_sensor.magguu_abwesenheitswarnung"], {"state": "unavailable"})
+
+    def test_healthy_house_is_unchanged(self) -> None:
+        values = self.house()
+        self.assertEqual(values["binary_sensor.magguu_abwesenheitswarnung"], {"state": "off", "summary": ""})
+        self.assertEqual(values["sensor.magguu_sicherheitsstatus"]["state"], "sicher")
+        self.assertEqual(values["sensor.magguu_wichtigster_hinweis"]["state"], "alles_ok")
+        values = self.house(self.OPEN, person="home")
+        self.assertEqual(values["sensor.magguu_sicherheitsstatus"]["summary"], "1 Fenster oder Türen geöffnet")
+        self.assertEqual(values["sensor.magguu_wichtigster_hinweis"]["summary"], "1 Fenster oder Türen geöffnet")
+
+    def test_partial_count_is_marked_as_partial_everywhere(self) -> None:
+        values = self.house(self.LOST, self.OPEN, person="home")
+        text = "1 Fenster oder Türen geöffnet · nicht alle Öffnungen bekannt"
+        self.assertEqual(values["sensor.magguu_sicherheitsstatus"]["summary"], text)
+        self.assertEqual(values["sensor.magguu_wichtigster_hinweis"]["summary"], text)
+        section = load_resolved(SHARED / "sections/sicherheit.yaml", ROOT)
+        tile = next(c for c in walk(section) if c.get("entity") == "sensor.magguu_offene_fenster"
+                    and c.get("primary") == "Öffnungen")
+        self.assertEqual(render(tile["secondary"], values, entity=tile["entity"]), "Mindestens 1 geöffnet")
+        healthy = self.house(self.OPEN, person="home")
+        self.assertEqual(render(tile["secondary"], healthy, entity=tile["entity"]), "1 geöffnet")
+
+    def test_hero_pill_marks_a_partial_count(self) -> None:
+        chips = load_yaml(SHARED / "templates/button_card.yaml")["hero_v5"]["custom_fields"]["chips"]
+        for unknown, shown in ((1, "mind. 1 offen"), (0, ">1 offen"), (None, ">1 offen")):
+            out = run_js(chips, {"sensor.magguu_offene_fenster": {"state": "1", "attributes": {"unbekannt": unknown}}})
+            self.assertIn(shown, out.replace("</ha-icon>", ">"))
+
+    def test_attention_card_does_not_claim_an_open_window(self) -> None:
+        section = load_resolved(SHARED / "sections/attention.yaml", ROOT)
+        card = next(c for c in walk(section) if c.get("entity") == "sensor.magguu_offene_fenster")
+        self.assertEqual(render(card["primary"], self.house(self.LOST), entity=card["entity"]), "Öffnungen prüfen")
+        self.assertEqual(render(card["primary"], self.house(self.OPEN), entity=card["entity"]),
+                         "Fenster oder Türen geöffnet")
+
+    def test_window_column_names_the_missing_contact_state(self) -> None:
+        section = load_resolved(SHARED / "sections/hinweise.yaml", ROOT)
+        shown = [c["card"] for c in walk(section) if c.get("type") == "conditional"
+                 and c["conditions"] == [{"entity": "sensor.magguu_offene_fenster", "state": "unavailable"}]]
+        self.assertEqual(len(shown), 1)
+        self.assertEqual(shown[0]["primary"], "Nicht alle Öffnungen bekannt")
+        self.assertNotEqual(shown[0]["icon_color"], "green")
 
 
 class LivingRoomOpeningTests(unittest.TestCase):

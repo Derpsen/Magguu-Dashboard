@@ -451,7 +451,7 @@ template:
       - name: Magguu Dashboard Version
         unique_id: magguu_dashboard_version
         icon: mdi:view-dashboard-variant-outline
-        state: "6.14.7"
+        state: "6.14.8"
 
       # Commit SHA of the installed sources; the installer (update-ha.sh /
       # install.sh) stamps the real 40-char SHA here, "unbekannt" if unknown.
@@ -484,23 +484,68 @@ template:
       - name: Magguu Offene Fenster
         unique_id: magguu_offene_fenster
         icon: mdi:window-open-variant
+        # Bekannt offen schlägt unbekannt (6.14.8): verfügbar, wenn eine Öffnung
+        # offen ist oder alle bekannt sind; 0 heißt also „alle bekannt zu“.
+        # „unbekannt“ > 0 heißt: die Zahl ist nur ein Mindestwert. Eine Tür mit
+        # zwei Kanälen gilt als bekannt, sobald einer davon meldet.
         availability: >-
-          {{ states('binary_sensor.wohnzimmer_wohnzimmer_fenster') not in ['unknown', 'unavailable']
-             and (states('sensor.wohnzimmer_wohnzimmer_fenstertur') not in ['unknown', 'unavailable']
-                  or states('binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand') not in ['unknown', 'unavailable'])
-             and (states('sensor.kuche_kuche_fenstertur') not in ['unknown', 'unavailable']
-                  or states('binary_sensor.kuche_kuche_fenstertur_fensterzustand') not in ['unknown', 'unavailable'])
-             and states('binary_sensor.schlafzimmer_schlafzimmer_fenstertur') not in ['unknown', 'unavailable']
-             and states('binary_sensor.kinderzimmer_kinderzimmer_fenster') not in ['unknown', 'unavailable'] }}
+          {% set contacts = [
+            [states('binary_sensor.wohnzimmer_wohnzimmer_fenster')],
+            [states('sensor.wohnzimmer_wohnzimmer_fenstertur'),
+             states('binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand')],
+            [states('sensor.kuche_kuche_fenstertur'),
+             states('binary_sensor.kuche_kuche_fenstertur_fensterzustand')],
+            [states('binary_sensor.schlafzimmer_schlafzimmer_fenstertur')],
+            [states('binary_sensor.kinderzimmer_kinderzimmer_fenster')]
+          ] %}
+          {% set ns = namespace(open=0, unknown=0) %}
+          {% for values in contacts %}
+            {% if values | select('in', ['on', 'open', 'tilted']) | list %}
+              {% set ns.open = ns.open + 1 %}
+            {% elif not values | reject('in', ['unknown', 'unavailable']) | list %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.open > 0 or ns.unknown == 0 }}
         state: >-
-          {% set wz_window = is_state('binary_sensor.wohnzimmer_wohnzimmer_fenster', 'on') %}
-          {% set wz_door = states('sensor.wohnzimmer_wohnzimmer_fenstertur') in ['on', 'open', 'tilted']
-             or is_state('binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand', 'on') %}
-          {% set kitchen = states('sensor.kuche_kuche_fenstertur') in ['on', 'open', 'tilted']
-             or is_state('binary_sensor.kuche_kuche_fenstertur_fensterzustand', 'on') %}
-          {% set bedroom = is_state('binary_sensor.schlafzimmer_schlafzimmer_fenstertur', 'on') %}
-          {% set kids = is_state('binary_sensor.kinderzimmer_kinderzimmer_fenster', 'on') %}
-          {{ [wz_window, wz_door, kitchen, bedroom, kids] | select | list | count }}
+          {% set contacts = [
+            [states('binary_sensor.wohnzimmer_wohnzimmer_fenster')],
+            [states('sensor.wohnzimmer_wohnzimmer_fenstertur'),
+             states('binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand')],
+            [states('sensor.kuche_kuche_fenstertur'),
+             states('binary_sensor.kuche_kuche_fenstertur_fensterzustand')],
+            [states('binary_sensor.schlafzimmer_schlafzimmer_fenstertur')],
+            [states('binary_sensor.kinderzimmer_kinderzimmer_fenster')]
+          ] %}
+          {% set ns = namespace(open=0, unknown=0) %}
+          {% for values in contacts %}
+            {% if values | select('in', ['on', 'open', 'tilted']) | list %}
+              {% set ns.open = ns.open + 1 %}
+            {% elif not values | reject('in', ['unknown', 'unavailable']) | list %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.open }}
+        attributes:
+          unbekannt: >-
+            {% set contacts = [
+              [states('binary_sensor.wohnzimmer_wohnzimmer_fenster')],
+              [states('sensor.wohnzimmer_wohnzimmer_fenstertur'),
+               states('binary_sensor.wohnzimmer_wohnzimmer_fenstertur_fensterzustand')],
+              [states('sensor.kuche_kuche_fenstertur'),
+               states('binary_sensor.kuche_kuche_fenstertur_fensterzustand')],
+              [states('binary_sensor.schlafzimmer_schlafzimmer_fenstertur')],
+              [states('binary_sensor.kinderzimmer_kinderzimmer_fenster')]
+            ] %}
+            {% set ns = namespace(open=0, unknown=0) %}
+            {% for values in contacts %}
+              {% if values | select('in', ['on', 'open', 'tilted']) | list %}
+                {% set ns.open = ns.open + 1 %}
+              {% elif not values | reject('in', ['unknown', 'unavailable']) | list %}
+                {% set ns.unknown = ns.unknown + 1 %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.unknown }}
 
       - name: Magguu Updates verfuegbar
         unique_id: magguu_updates_verfuegbar
@@ -811,7 +856,7 @@ template:
             mdi:battery-alert-variant-outline
           {% elif states('sensor.magguu_updates_verfuegbar') | int(0) > 0 %}
             mdi:update
-          {% elif states('sensor.magguu_offene_fenster') | int(0) > 0 %}
+          {% elif states('sensor.magguu_offene_fenster') != '0' %}
             mdi:window-open-variant
           {% else %}
             mdi:check-circle-outline
@@ -840,7 +885,7 @@ template:
             akku
           {% elif states('sensor.magguu_updates_verfuegbar') | int(0) > 0 %}
             updates
-          {% elif states('sensor.magguu_offene_fenster') | int(0) > 0 %}
+          {% elif states('sensor.magguu_offene_fenster') != '0' %}
             oeffnungen
           {% else %}
             alles_ok
@@ -872,6 +917,9 @@ template:
               {{ states('sensor.magguu_updates_verfuegbar') }} Aktualisierung(en) verfügbar
             {% elif states('sensor.magguu_offene_fenster') | int(0) > 0 %}
               {{ states('sensor.magguu_offene_fenster') }} Fenster oder Türen geöffnet
+              {{- ' · nicht alle Öffnungen bekannt' if state_attr('sensor.magguu_offene_fenster', 'unbekannt') | int(0) > 0 else '' }}
+            {% elif states('sensor.magguu_offene_fenster') != '0' %}
+              Nicht alle Öffnungen bekannt
             {% else %}
               Haus, Geräte und Wartung ohne dringenden Hinweis
             {% endif %}
@@ -913,6 +961,7 @@ template:
             {% set service_state = states('sensor.magguu_openccu_meldungstext') %}
             {% set alarms = alarm_state | int(0) if alarm_state | is_number else -1 %}
             {% set openings = opening_state | int(0) if opening_state | is_number else -1 %}
+            {% set partial = ' · nicht alle Öffnungen bekannt' if state_attr('sensor.magguu_offene_fenster', 'unbekannt') | int(0) > 0 else '' %}
             {% if alarms > 0 %}
               {{ alarms }} Alarmmeldung(en) – sofort prüfen
             {% elif service_state | is_number and service_state | int(0) > 0 %}
@@ -925,13 +974,13 @@ template:
                 {% set ns.items = ns.items + ['Alarmmeldungen sind nicht verfügbar'] %}
               {% endif %}
               {% if not (opening_state | is_number) %}
-                {% set ns.items = ns.items + ['Öffnungen sind nicht verfügbar'] %}
+                {% set ns.items = ns.items + ['Nicht alle Öffnungen bekannt'] %}
               {% elif openings > 0 %}
-                {% set ns.items = ns.items + [openings ~ ' Fenster oder Türen geöffnet'] %}
+                {% set ns.items = ns.items + [openings ~ ' Fenster oder Türen geöffnet' ~ partial] %}
               {% endif %}
               {{ ns.items | join(' · ') }}
             {% elif openings > 0 %}
-              {{ openings }} Fenster oder Türen geöffnet
+              {{ openings }} Fenster oder Türen geöffnet{{ partial }}
             {% else %}
               Keine Alarmmeldung und alle überwachten Öffnungen geschlossen
             {% endif %}
@@ -1186,9 +1235,21 @@ template:
         unique_id: magguu_abwesenheitswarnung
         device_class: problem
         icon: mdi:home-alert-outline
+        # Der Öffnungszähler blockiert die Warnung nicht (6.14.8). Nicht verfügbar
+        # nur, wenn niemand zuhause ist, Öffnungen unbekannt sind und kein Licht an ist.
         availability: >-
+          {% set rings = [
+            'light.badezimmer_badezimmer_licht_ch8',
+            'light.badezimmer_badezimmer_licht_ch12'
+          ] %}
+          {% set lights = expand('group.magguu_alle_lichter')
+             | rejectattr('entity_id', 'in', rings)
+             | selectattr('state', 'eq', 'on')
+             | list | count %}
           {{ states('person.magguu') not in ['unknown', 'unavailable']
-             and is_number(states('sensor.magguu_offene_fenster')) }}
+             and (is_state('person.magguu', 'home')
+                  or is_number(states('sensor.magguu_offene_fenster'))
+                  or lights > 0) }}
         state: >-
           {% set rings = [
             'light.badezimmer_badezimmer_licht_ch8',
@@ -1217,6 +1278,10 @@ template:
             {% endif %}
             {% if lights > 0 %}
               {% set ns.items = ns.items + [lights ~ ' Licht(er) an'] %}
+            {% endif %}
+            {% if ns.items and (not is_number(states('sensor.magguu_offene_fenster'))
+                  or state_attr('sensor.magguu_offene_fenster', 'unbekannt') | int(0) > 0) %}
+              {% set ns.items = ns.items + ['nicht alle Öffnungen bekannt'] %}
             {% endif %}
             {{ ns.items | join(' · ') }}
 
