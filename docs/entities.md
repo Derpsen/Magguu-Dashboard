@@ -221,8 +221,8 @@ Die übrigen lokalen Aktortasten (BSM, BROLL) liefern ebenfalls Ereignisse; ihre
 - `sensor.magguu_kinderzimmer_lichter_an`
 - `sensor.magguu_kueche_lichter_an`
 - `sensor.magguu_flur_lichter_an`
-- `sensor.magguu_openccu_meldungstext`
-- `sensor.magguu_wartung_offen`
+- `sensor.magguu_openccu_meldungstext` – Anzahl der Servicemeldungen ohne Sabotage, Text im Attribut `summary`; nicht verfügbar, wenn die Quelle `sensor.openccu_servicemeldungen` keinen Wert hat und keine Meldung bekannt ist
+- `sensor.magguu_wartung_offen` – 0 nur, wenn Updates, nicht erreichbare Geräte, OpenCCU-Meldungen und die zehn Batteriemelder der Thermostate und Fensterkontakte bekannt sind; Attribut `unbekannt` über 0 heißt Mindestwert; Wandtaster, Fernbedienung, iPhone, Watch, Klingel und Kamera zählen nur, wenn sie warnen
 - `sensor.magguu_wichtigster_hinweis`
 - `sensor.magguu_sicherheitsstatus`
 - `sensor.magguu_tageszeit`

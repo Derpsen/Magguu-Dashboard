@@ -273,7 +273,11 @@ class UniformRoomTests(unittest.TestCase):
         states = {"sensor.l": {"state": "2"}, "binary_sensor.o": {"state": "on"}}
         variables = {"light_count_entity": "sensor.l", "opening_entity": "binary_sensor.o"}
         self.assertEqual(self.js(visual["label"], {}, variables, states).strip(), "2 Lichter an · Fenster offen")
-        self.assertEqual(self.js(visual["label"], {}, {"light_count_entity": "sensor.x"}, {}).strip(), "Licht aus")
+        one = {"light_count_entity": "sensor.l"}
+        self.assertEqual(self.js(visual["label"], {}, one, {"sensor.l": {"state": "0"}}).strip(), "Licht aus")
+        # Ohne Wert nicht „Licht aus“ behaupten (6.14.10), Wortlaut wie „Fensterstatus fehlt“.
+        for gone in ({}, {"sensor.l": {"state": "unknown"}}, {"sensor.l": {"state": "unavailable"}}):
+            self.assertEqual(self.js(visual["label"], {}, one, gone).strip(), "Lichtstatus fehlt")
         self.assertNotIn("Raumklima", str(visual))
 
     def test_cover_and_opening_wording(self):

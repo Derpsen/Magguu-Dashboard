@@ -38,13 +38,10 @@
         rows: auto
       entity: sensor.openccu_servicemeldungen
       primary: Servicemeldungen
-      # Der Zähler steht auch bei ausgefallener Quelle auf 0, deshalb zählt hier zusätzlich deren Zustand (6.14.9).
-      secondary: >-
-        {{ 'Meldungen nicht verfügbar' if states(entity) in ['unknown', 'unavailable']
-           else state_attr('sensor.magguu_openccu_meldungstext', 'summary') or 'Meldungen nicht verfügbar' }}
+      secondary: "{{ state_attr('sensor.magguu_openccu_meldungstext', 'summary') or 'Meldungen nicht verfügbar' }}"
       multiline_secondary: true
       icon: mdi:alert-circle-outline
-      icon_color: "{{ 'grey' if states(entity) in ['unknown', 'unavailable'] or not states('sensor.magguu_openccu_meldungstext') | is_number else 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
+      icon_color: "{{ 'grey' if not states('sensor.magguu_openccu_meldungstext') | is_number else 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
       tap_action: {action: more-info}
       card_mod: *status_card
     - type: custom:mushroom-template-card

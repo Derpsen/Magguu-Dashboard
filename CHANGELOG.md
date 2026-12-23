@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.14.10 – 2026-12-23
+
+### Fixed
+
+- OpenCCU-Meldungen: Fällt die Quelle aus, ist der Zähler nicht verfügbar statt 0. Eine bekannte Meldung wird weiter gezählt.
+- Wartung: 0 erscheint nur, wenn alle maßgeblichen Quellen bekannt sind. Ist etwas offen und eine Quelle fehlt, steht die Zahl als Mindestwert da („nicht alle Quellen bekannt“, Badge „2+“). Handy, Watch, Klingel, Kamera, Wandtaster und Fernbedienung zählen nur, wenn sie warnen.
+- Sicherheitsstatus: Fehlen die Servicemeldungen, gilt „prüfen“ statt „sicher“. „Jetzt wichtig“ nennt fehlende OpenCCU-Meldungen, wenn sonst nichts anliegt.
+- Lichtzahl: Fehlt sie, steht auf der Startseite „Licht unbekannt“ statt „NaN an“ oder „0 an“, auf den Raumkarten „Lichtstatus fehlt“ statt „Licht aus“.
+
 ## 6.14.9 – 2026-12-23
 
 ### Fixed

@@ -48,7 +48,7 @@ cards:
     card:
       type: custom:mushroom-template-card
       entity: sensor.openccu_servicemeldungen
-      primary: OpenCCU-Meldung
+      primary: "{{ 'OpenCCU-Meldung' if states('sensor.magguu_openccu_meldungstext') | int(0) > 0 else 'OpenCCU prüfen' }}"
       secondary: "{{ state_attr('sensor.magguu_wichtigster_hinweis', 'summary') }}"
       multiline_secondary: true
       icon: mdi:shield-alert-outline

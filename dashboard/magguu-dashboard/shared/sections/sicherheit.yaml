@@ -96,8 +96,7 @@
               {{ alarm_state | int(0) }} Alarmmeldung(en)
             {% elif service_state | int(0) > 0 %}
               {{ summary }}
-            {% elif not (alarm_state | is_number) or not (service_state | is_number)
-                  or states(entity) in ['unknown', 'unavailable'] %}
+            {% elif not (alarm_state | is_number) or not (service_state | is_number) %}
               Meldungen nicht verfügbar
             {% else %}
               Keine Meldungen
@@ -110,7 +109,6 @@
             {{ 'red' if alarm_state | is_number and alarm_state | int(0) > 0
                else 'orange' if service_state | is_number and service_state | int(0) > 0
                else 'grey' if not (alarm_state | is_number) or not (service_state | is_number)
-                 or states(entity) in ['unknown', 'unavailable']
                else 'green' }}
           tap_action: {action: more-info}
           card_mod: *security_card

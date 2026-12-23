@@ -451,7 +451,7 @@ template:
       - name: Magguu Dashboard Version
         unique_id: magguu_dashboard_version
         icon: mdi:view-dashboard-variant-outline
-        state: "6.14.9"
+        state: "6.14.10"
 
       # Commit SHA of the installed sources; the installer (update-ha.sh /
       # install.sh) stamps the real 40-char SHA here, "unbekannt" if unknown.
@@ -735,6 +735,18 @@ template:
       - name: Magguu OpenCCU Meldungstext
         unique_id: magguu_openccu_meldungstext
         icon: mdi:alert-circle-outline
+        # 0 heißt „Quelle bekannt, keine Meldung“ (6.14.10). Eine bekannte Meldung
+        # zählt auch dann, wenn die Quelle selbst gerade „unknown“ ist.
+        availability: >-
+          {% set ns = namespace(items=[]) %}
+          {% for i in range(1, 21) %}
+            {% set msg = state_attr('sensor.openccu_servicemeldungen', 'message_' ~ i) %}
+            {% if msg and 'sabotage' not in msg | lower %}
+              {% set ns.items = ns.items + [msg] %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.items | count > 0
+             or states('sensor.openccu_servicemeldungen') not in ['unknown', 'unavailable'] }}
         state: >-
           {% set ns = namespace(items=[]) %}
           {% for i in range(1, 21) %}
@@ -758,19 +770,15 @@ template:
       - name: Magguu Wartung offen
         unique_id: magguu_wartung_offen
         icon: mdi:tools
-        state: >-
-          {% set updates = states('sensor.magguu_updates_verfuegbar') | int(0) %}
-          {% set unavailable = states('sensor.magguu_nicht_verfuegbar') | int(0) %}
-          {% set service = states('sensor.magguu_openccu_meldungstext') | int(0) %}
-          {% set battery = 1 if is_state('binary_sensor.magguu_iphone_akkuwarnung', 'on') else 0 %}
-          {% set watch = 1 if is_state('binary_sensor.magguu_watch_akkuwarnung', 'on') else 0 %}
-          {% set doorbell = 1 if is_state('binary_sensor.magguu_klingel_akkuwarnung', 'on') else 0 %}
-          {% set camera = 1 if is_state('binary_sensor.magguu_kamera_akkuwarnung', 'on') else 0 %}
-          {% set hm_bat = expand([
+        # Bekannte Wartung schlägt unbekannte (6.14.10): verfügbar, wenn etwas offen
+        # ist oder alle maßgeblichen Quellen bekannt sind. „unbekannt“ > 0 heißt:
+        # Mindestwert. Maßgeblich: die drei Zähler und die Batterien in „required“.
+        # „buttons“ (senden nur beim Drücken) und „mobile“ (Handy, Watch, Ring)
+        # zählen nur, wenn sie warnen, sonst gäbe es im Alltag einen Dauerhinweis.
+        availability: >-
+          {% set required = [
             'binary_sensor.badezimmer_badezimmer_thermostat_batterie',
-            'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
             'binary_sensor.esszimmer_thermostat_batterie',
-            'binary_sensor.fernbedienung_batterie',
             'binary_sensor.kinderzimmer_kinderzimmer_fenster_batterie',
             'binary_sensor.kinderzimmer_kinderzimmer_thermostat_batterie',
             'binary_sensor.kuche_kuche_fenstertur_batterie',
@@ -779,11 +787,154 @@ template:
             'binary_sensor.wohnzimmer_wohnzimmer_fenster_batterie',
             'binary_sensor.wohnzimmer_wohnzimmer_fenstertur_batterie',
             'binary_sensor.wohnzimmer_wohnzimmer_thermostat_batterie'
-          ]) | selectattr('state', 'eq', 'on') | list | count %}
-          {{ updates + unavailable + service + battery + watch + doorbell + camera + hm_bat }}
+          ] %}
+          {% set buttons = [
+            'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
+            'binary_sensor.fernbedienung_batterie'
+          ] %}
+          {% set mobile = [
+            'binary_sensor.magguu_iphone_akkuwarnung',
+            'binary_sensor.magguu_watch_akkuwarnung',
+            'binary_sensor.magguu_klingel_akkuwarnung',
+            'binary_sensor.magguu_kamera_akkuwarnung'
+          ] %}
+          {% set ns = namespace(open=0, batteries=0, unknown=0, items=[]) %}
+          {% for id in ['sensor.magguu_updates_verfuegbar', 'sensor.magguu_nicht_verfuegbar', 'sensor.magguu_openccu_meldungstext'] %}
+            {% if is_number(states(id)) %}
+              {% set ns.open = ns.open + states(id) | int(0) %}
+            {% else %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {% for id in required + buttons + mobile %}
+            {% if is_state(id, 'on') %}
+              {% set ns.open = ns.open + 1 %}
+              {% set ns.batteries = ns.batteries + (0 if id in mobile else 1) %}
+            {% elif id in required and states(id) in ['unknown', 'unavailable'] %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.open > 0 or ns.unknown == 0 }}
+        state: >-
+          {% set required = [
+            'binary_sensor.badezimmer_badezimmer_thermostat_batterie',
+            'binary_sensor.esszimmer_thermostat_batterie',
+            'binary_sensor.kinderzimmer_kinderzimmer_fenster_batterie',
+            'binary_sensor.kinderzimmer_kinderzimmer_thermostat_batterie',
+            'binary_sensor.kuche_kuche_fenstertur_batterie',
+            'binary_sensor.schlafzimmer_schlafzimmer_fenstertur_batterie',
+            'binary_sensor.schlafzimmer_schlafzimmer_thermostat_batterie',
+            'binary_sensor.wohnzimmer_wohnzimmer_fenster_batterie',
+            'binary_sensor.wohnzimmer_wohnzimmer_fenstertur_batterie',
+            'binary_sensor.wohnzimmer_wohnzimmer_thermostat_batterie'
+          ] %}
+          {% set buttons = [
+            'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
+            'binary_sensor.fernbedienung_batterie'
+          ] %}
+          {% set mobile = [
+            'binary_sensor.magguu_iphone_akkuwarnung',
+            'binary_sensor.magguu_watch_akkuwarnung',
+            'binary_sensor.magguu_klingel_akkuwarnung',
+            'binary_sensor.magguu_kamera_akkuwarnung'
+          ] %}
+          {% set ns = namespace(open=0, batteries=0, unknown=0, items=[]) %}
+          {% for id in ['sensor.magguu_updates_verfuegbar', 'sensor.magguu_nicht_verfuegbar', 'sensor.magguu_openccu_meldungstext'] %}
+            {% if is_number(states(id)) %}
+              {% set ns.open = ns.open + states(id) | int(0) %}
+            {% else %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {% for id in required + buttons + mobile %}
+            {% if is_state(id, 'on') %}
+              {% set ns.open = ns.open + 1 %}
+              {% set ns.batteries = ns.batteries + (0 if id in mobile else 1) %}
+            {% elif id in required and states(id) in ['unknown', 'unavailable'] %}
+              {% set ns.unknown = ns.unknown + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.open }}
         attributes:
+          unbekannt: >-
+            {% set required = [
+              'binary_sensor.badezimmer_badezimmer_thermostat_batterie',
+              'binary_sensor.esszimmer_thermostat_batterie',
+              'binary_sensor.kinderzimmer_kinderzimmer_fenster_batterie',
+              'binary_sensor.kinderzimmer_kinderzimmer_thermostat_batterie',
+              'binary_sensor.kuche_kuche_fenstertur_batterie',
+              'binary_sensor.schlafzimmer_schlafzimmer_fenstertur_batterie',
+              'binary_sensor.schlafzimmer_schlafzimmer_thermostat_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_fenster_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_fenstertur_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_thermostat_batterie'
+            ] %}
+            {% set buttons = [
+              'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
+              'binary_sensor.fernbedienung_batterie'
+            ] %}
+            {% set mobile = [
+              'binary_sensor.magguu_iphone_akkuwarnung',
+              'binary_sensor.magguu_watch_akkuwarnung',
+              'binary_sensor.magguu_klingel_akkuwarnung',
+              'binary_sensor.magguu_kamera_akkuwarnung'
+            ] %}
+            {% set ns = namespace(open=0, batteries=0, unknown=0, items=[]) %}
+            {% for id in ['sensor.magguu_updates_verfuegbar', 'sensor.magguu_nicht_verfuegbar', 'sensor.magguu_openccu_meldungstext'] %}
+              {% if is_number(states(id)) %}
+                {% set ns.open = ns.open + states(id) | int(0) %}
+              {% else %}
+                {% set ns.unknown = ns.unknown + 1 %}
+              {% endif %}
+            {% endfor %}
+            {% for id in required + buttons + mobile %}
+              {% if is_state(id, 'on') %}
+                {% set ns.open = ns.open + 1 %}
+                {% set ns.batteries = ns.batteries + (0 if id in mobile else 1) %}
+              {% elif id in required and states(id) in ['unknown', 'unavailable'] %}
+                {% set ns.unknown = ns.unknown + 1 %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.unknown }}
           summary: >-
-            {% set ns = namespace(items=[]) %}
+            {% set required = [
+              'binary_sensor.badezimmer_badezimmer_thermostat_batterie',
+              'binary_sensor.esszimmer_thermostat_batterie',
+              'binary_sensor.kinderzimmer_kinderzimmer_fenster_batterie',
+              'binary_sensor.kinderzimmer_kinderzimmer_thermostat_batterie',
+              'binary_sensor.kuche_kuche_fenstertur_batterie',
+              'binary_sensor.schlafzimmer_schlafzimmer_fenstertur_batterie',
+              'binary_sensor.schlafzimmer_schlafzimmer_thermostat_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_fenster_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_fenstertur_batterie',
+              'binary_sensor.wohnzimmer_wohnzimmer_thermostat_batterie'
+            ] %}
+            {% set buttons = [
+              'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
+              'binary_sensor.fernbedienung_batterie'
+            ] %}
+            {% set mobile = [
+              'binary_sensor.magguu_iphone_akkuwarnung',
+              'binary_sensor.magguu_watch_akkuwarnung',
+              'binary_sensor.magguu_klingel_akkuwarnung',
+              'binary_sensor.magguu_kamera_akkuwarnung'
+            ] %}
+            {% set ns = namespace(open=0, batteries=0, unknown=0, items=[]) %}
+            {% for id in ['sensor.magguu_updates_verfuegbar', 'sensor.magguu_nicht_verfuegbar', 'sensor.magguu_openccu_meldungstext'] %}
+              {% if is_number(states(id)) %}
+                {% set ns.open = ns.open + states(id) | int(0) %}
+              {% else %}
+                {% set ns.unknown = ns.unknown + 1 %}
+              {% endif %}
+            {% endfor %}
+            {% for id in required + buttons + mobile %}
+              {% if is_state(id, 'on') %}
+                {% set ns.open = ns.open + 1 %}
+                {% set ns.batteries = ns.batteries + (0 if id in mobile else 1) %}
+              {% elif id in required and states(id) in ['unknown', 'unavailable'] %}
+                {% set ns.unknown = ns.unknown + 1 %}
+              {% endif %}
+            {% endfor %}
             {% set updates = states('sensor.magguu_updates_verfuegbar') | int(0) %}
             {% set unavailable = states('sensor.magguu_nicht_verfuegbar') | int(0) %}
             {% set service = states('sensor.magguu_openccu_meldungstext') | int(0) %}
@@ -811,22 +962,11 @@ template:
             {% if is_state('binary_sensor.magguu_kamera_akkuwarnung', 'on') %}
               {% set ns.items = ns.items + ['Kamerabatterie niedrig'] %}
             {% endif %}
-            {% set hm_bat = expand([
-              'binary_sensor.badezimmer_badezimmer_thermostat_batterie',
-              'binary_sensor.esszimmer_esszimmer_wandtaster_batterie',
-              'binary_sensor.esszimmer_thermostat_batterie',
-              'binary_sensor.fernbedienung_batterie',
-              'binary_sensor.kinderzimmer_kinderzimmer_fenster_batterie',
-              'binary_sensor.kinderzimmer_kinderzimmer_thermostat_batterie',
-              'binary_sensor.kuche_kuche_fenstertur_batterie',
-              'binary_sensor.schlafzimmer_schlafzimmer_fenstertur_batterie',
-              'binary_sensor.schlafzimmer_schlafzimmer_thermostat_batterie',
-              'binary_sensor.wohnzimmer_wohnzimmer_fenster_batterie',
-              'binary_sensor.wohnzimmer_wohnzimmer_fenstertur_batterie',
-              'binary_sensor.wohnzimmer_wohnzimmer_thermostat_batterie'
-            ]) | selectattr('state', 'eq', 'on') | list | count %}
-            {% if hm_bat > 0 %}
-              {% set ns.items = ns.items + [hm_bat ~ ' Homematic-Batterie(n) niedrig'] %}
+            {% if ns.batteries > 0 %}
+              {% set ns.items = ns.items + [ns.batteries ~ ' Homematic-Batterie(n) niedrig'] %}
+            {% endif %}
+            {% if ns.unknown > 0 %}
+              {% set ns.items = ns.items + ['nicht alle Quellen bekannt'] %}
             {% endif %}
             {{ ns.items | join(' · ') if ns.items else 'Keine Wartung nötig' }}
 
@@ -858,6 +998,9 @@ template:
             mdi:update
           {% elif states('sensor.magguu_offene_fenster') != '0' %}
             mdi:window-open-variant
+          {% elif not is_number(states('sensor.openccu_alarmmeldungen'))
+                or not is_number(states('sensor.magguu_openccu_meldungstext')) %}
+            mdi:shield-alert-outline
           {% else %}
             mdi:check-circle-outline
           {% endif %}
@@ -887,6 +1030,9 @@ template:
             updates
           {% elif states('sensor.magguu_offene_fenster') != '0' %}
             oeffnungen
+          {% elif not is_number(states('sensor.openccu_alarmmeldungen'))
+                or not is_number(states('sensor.magguu_openccu_meldungstext')) %}
+            ccu
           {% else %}
             alles_ok
           {% endif %}
@@ -920,6 +1066,9 @@ template:
               {{- ' · nicht alle Öffnungen bekannt' if state_attr('sensor.magguu_offene_fenster', 'unbekannt') | int(0) > 0 else '' }}
             {% elif states('sensor.magguu_offene_fenster') != '0' %}
               Nicht alle Öffnungen bekannt
+            {% elif not is_number(states('sensor.openccu_alarmmeldungen'))
+                  or not is_number(states('sensor.magguu_openccu_meldungstext')) %}
+              OpenCCU-Meldungen nicht verfügbar
             {% else %}
               Haus, Geräte und Wartung ohne dringenden Hinweis
             {% endif %}
@@ -935,7 +1084,7 @@ template:
                 or (service | is_number and service | int(0) > 0) %}
             mdi:shield-alert-outline
           {% elif (openings | is_number and openings | int(0) > 0)
-                or not (alarm | is_number) or not (openings | is_number) %}
+                or not (alarm | is_number) or not (openings | is_number) or not (service | is_number) %}
             mdi:shield-half-full
           {% else %}
             mdi:shield-check-outline
@@ -949,7 +1098,7 @@ template:
                 or (service | is_number and service | int(0) > 0) %}
             kritisch
           {% elif (openings | is_number and openings | int(0) > 0)
-                or not (alarm | is_number) or not (openings | is_number) %}
+                or not (alarm | is_number) or not (openings | is_number) or not (service | is_number) %}
             pruefen
           {% else %}
             sicher
@@ -968,10 +1117,13 @@ template:
               {{ state_attr('sensor.magguu_openccu_meldungstext', 'summary') }}
             {% elif is_state('binary_sensor.magguu_abwesenheitswarnung', 'on') %}
               Niemand zuhause · {{ state_attr('binary_sensor.magguu_abwesenheitswarnung', 'summary') }}
-            {% elif not (alarm_state | is_number) or not (opening_state | is_number) %}
+            {% elif not (alarm_state | is_number) or not (opening_state | is_number) or not (service_state | is_number) %}
               {% set ns = namespace(items=[]) %}
               {% if not (alarm_state | is_number) %}
                 {% set ns.items = ns.items + ['Alarmmeldungen sind nicht verfügbar'] %}
+              {% endif %}
+              {% if not (service_state | is_number) %}
+                {% set ns.items = ns.items + ['Servicemeldungen sind nicht verfügbar'] %}
               {% endif %}
               {% if not (opening_state | is_number) %}
                 {% set ns.items = ns.items + ['Nicht alle Öffnungen bekannt'] %}

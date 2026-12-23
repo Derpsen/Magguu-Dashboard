@@ -59,7 +59,10 @@ routes:
         ]]]
       count: >-
         [[[
-          return Number(states?.['sensor.magguu_wartung_offen']?.state || 0);
+          const care = states?.['sensor.magguu_wartung_offen'];
+          const open = Number(care?.state);
+          if (!Number.isFinite(open)) return '';
+          return Number(care?.attributes?.unbekannt) > 0 ? `${open}+` : open;
         ]]]
 styles: |
   .navbar {
