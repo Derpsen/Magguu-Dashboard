@@ -38,10 +38,13 @@
         rows: auto
       entity: sensor.openccu_servicemeldungen
       primary: Servicemeldungen
-      secondary: "{{ state_attr('sensor.magguu_openccu_meldungstext', 'summary') }}"
+      # Der Zähler steht auch bei ausgefallener Quelle auf 0, deshalb zählt hier zusätzlich deren Zustand (6.14.9).
+      secondary: >-
+        {{ 'Meldungen nicht verfügbar' if states(entity) in ['unknown', 'unavailable']
+           else state_attr('sensor.magguu_openccu_meldungstext', 'summary') or 'Meldungen nicht verfügbar' }}
       multiline_secondary: true
       icon: mdi:alert-circle-outline
-      icon_color: "{{ 'grey' if not states('sensor.magguu_openccu_meldungstext') | is_number else 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
+      icon_color: "{{ 'grey' if states(entity) in ['unknown', 'unavailable'] or not states('sensor.magguu_openccu_meldungstext') | is_number else 'green' if states('sensor.magguu_openccu_meldungstext') | int(0) == 0 else 'red' }}"
       tap_action: {action: more-info}
       card_mod: *status_card
     - type: custom:mushroom-template-card
@@ -54,7 +57,7 @@
       icon: mdi:radio-tower
       icon_color: >-
         {% set value = states(entity) | float(0) %}
-        {{ 'green' if value < 50 else 'orange' if value < 80 else 'red' }}
+        {{ 'grey' if not states(entity) | is_number else 'green' if value < 50 else 'orange' if value < 80 else 'red' }}
       tap_action: {action: more-info}
       card_mod: *status_card
     - type: custom:mushroom-template-card
@@ -67,7 +70,7 @@
       icon: mdi:access-point-network
       icon_color: >-
         {% set value = states(entity) | float(0) %}
-        {{ 'green' if value < 20 else 'orange' if value < 50 else 'red' }}
+        {{ 'grey' if not states(entity) | is_number else 'green' if value < 20 else 'orange' if value < 50 else 'red' }}
       tap_action: {action: more-info}
       card_mod: *status_card
     - type: custom:mushroom-template-card
@@ -112,11 +115,11 @@
         columns: 12
         rows: auto
       entity: sensor.magguu_wartung_offen
-      primary: "{{ 'Wartung erforderlich' if states(entity) | int(0) > 0 else 'System gepflegt' }}"
-      secondary: "{{ state_attr(entity, 'summary') }}"
+      primary: "{{ 'Wartung erforderlich' if states(entity) | int(0) > 0 else 'System gepflegt' if states(entity) | is_number else 'Wartung' }}"
+      secondary: "{{ state_attr(entity, 'summary') or 'Status nicht verfügbar' }}"
       multiline_secondary: true
-      icon: "{{ 'mdi:tools' if states(entity) | int(0) > 0 else 'mdi:check-decagram-outline' }}"
-      icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' }}"
+      icon: "{{ 'mdi:tools' if states(entity) | int(0) > 0 else 'mdi:check-decagram-outline' if states(entity) | is_number else 'mdi:help-circle-outline' }}"
+      icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' if states(entity) | is_number else 'grey' }}"
       tap_action: {action: more-info}
       card_mod: *status_card
 
@@ -363,13 +366,14 @@
         - type: custom:mushroom-template-card
           entity: sensor.magguu_sicherheitsstatus
           primary: Sicherheit
-          secondary: "{{ state_attr(entity, 'summary') }}"
+          secondary: "{{ state_attr(entity, 'summary') or 'Status nicht verfügbar' }}"
           multiline_secondary: true
           icon: mdi:shield-home-outline
           icon_color: >-
             {{ 'red' if states(entity) == 'kritisch'
                else 'orange' if states(entity) == 'pruefen'
-               else 'green' }}
+               else 'green' if states(entity) == 'sicher'
+               else 'grey' }}
           tap_action:
             action: navigate
             navigation_path: sicherheit

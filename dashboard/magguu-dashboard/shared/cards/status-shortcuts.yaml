@@ -9,13 +9,14 @@ cards:
     entity: sensor.magguu_sicherheitsstatus
     primary: Sicherheit
     secondary: >-
-      {{ 'Kein Alarm · alles zu' if states(entity) == 'sicher' else state_attr(entity, 'summary') }}
+      {{ 'Kein Alarm · alles zu' if states(entity) == 'sicher' else state_attr(entity, 'summary') or 'Status nicht verfügbar' }}
     multiline_secondary: true
     icon: "{{ state_attr(entity, 'icon') or 'mdi:shield-home-outline' }}"
     icon_color: >-
       {{ 'red' if states(entity) == 'kritisch'
          else 'orange' if states(entity) == 'pruefen'
-         else 'green' }}
+         else 'green' if states(entity) == 'sicher'
+         else 'grey' }}
     tap_action:
       action: navigate
       navigation_path: sicherheit
@@ -32,10 +33,10 @@ cards:
   - type: custom:mushroom-template-card
     entity: sensor.magguu_wartung_offen
     primary: Wartung
-    secondary: "{{ state_attr(entity, 'summary') }}"
+    secondary: "{{ state_attr(entity, 'summary') or 'Status nicht verfügbar' }}"
     multiline_secondary: true
-    icon: "{{ 'mdi:tools' if states(entity) | int(0) > 0 else 'mdi:check-decagram-outline' }}"
-    icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' }}"
+    icon: "{{ 'mdi:tools' if states(entity) | int(0) > 0 else 'mdi:check-decagram-outline' if states(entity) | is_number else 'mdi:help-circle-outline' }}"
+    icon_color: "{{ 'orange' if states(entity) | int(0) > 0 else 'green' if states(entity) | is_number else 'grey' }}"
     tap_action:
       action: navigate
       navigation_path: system

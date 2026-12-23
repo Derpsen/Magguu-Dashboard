@@ -332,6 +332,121 @@ class PartialOutageTests(unittest.TestCase):
         self.assertNotEqual(shown[0]["icon_color"], "green")
 
 
+MISSING = {"unknown": "unknown", "unavailable": "unavailable", "Entität fehlt": None}
+
+
+class GreenNeedsProofTests(unittest.TestCase):
+    """Grün nur bei ausdrücklich gutem Wert, ohne Wert grau mit Text (6.14.9)."""
+
+    SECURITY = "sensor.magguu_sicherheitsstatus"
+    CARE = "sensor.magguu_wartung_offen"
+    SERVICE = "sensor.openccu_servicemeldungen"
+    COUNT = "sensor.magguu_openccu_meldungstext"
+    ALARM = "sensor.openccu_alarmmeldungen"
+
+    def card(self, path: str, entity: str) -> dict:
+        found = [c for c in walk(load_resolved(SHARED / path, ROOT))
+                 if c.get("entity") == entity and c.get("type") == "custom:mushroom-template-card"]
+        self.assertEqual(len(found), 1, (path, entity))
+        return found[0]
+
+    def shown(self, card: dict, values: dict) -> tuple[str, str]:
+        text = " | ".join(render(card[key], values, entity=card["entity"]) for key in ("primary", "secondary"))
+        self.assertNotIn("None", text)
+        return render(card["icon_color"], values, entity=card["entity"]), text
+
+    def without(self, values: dict, entity: str, gone: str | None) -> dict:
+        rest = {key: value for key, value in values.items() if key != entity}
+        return rest if gone is None else {**rest, entity: gone}
+
+    def test_security_cards(self) -> None:
+        safe = {self.SECURITY: {"state": "sicher", "summary": "Keine Alarmmeldung"}}
+        check = {self.SECURITY: {"state": "pruefen", "summary": "1 Fenster oder Türen geöffnet"}}
+        alarm = {self.SECURITY: {"state": "kritisch", "summary": "1 Alarmmeldung(en) – sofort prüfen"}}
+        for path in ("sections/sicherheit.yaml", "sections/system.yaml", "cards/status-shortcuts.yaml"):
+            card = self.card(path, self.SECURITY)
+            self.assertEqual(self.shown(card, safe)[0], "green", path)
+            for values, color, text in ((check, "orange", "1 Fenster"), (alarm, "red", "1 Alarmmeldung")):
+                self.assertEqual(self.shown(card, values)[0], color, path)
+                self.assertIn(text, self.shown(card, values)[1], path)
+            for label, gone in MISSING.items():
+                color, text = self.shown(card, self.without(safe, self.SECURITY, gone))
+                self.assertEqual(color, "grey", (path, label))
+                self.assertIn("Status nicht verfügbar", text, (path, label))
+                self.assertNotRegex(text, "grünen Bereich|alles zu", (path, label))
+
+    def test_maintenance_cards(self) -> None:
+        good = {self.CARE: {"state": "0", "summary": "Keine Wartung nötig"}}
+        due = {self.CARE: {"state": "2", "summary": "2 Updates"}}
+        for path in ("sections/system.yaml", "cards/status-shortcuts.yaml"):
+            card = self.card(path, self.CARE)
+            self.assertEqual(self.shown(card, good)[0], "green", path)
+            self.assertEqual(render(card["icon"], good, entity=self.CARE), "mdi:check-decagram-outline")
+            self.assertEqual(self.shown(card, due)[0], "orange", path)
+            self.assertIn("2 Updates", self.shown(card, due)[1])
+            self.assertEqual(render(card["icon"], due, entity=self.CARE), "mdi:tools")
+            for label, gone in MISSING.items():
+                values = self.without(good, self.CARE, gone)
+                color, text = self.shown(card, values)
+                self.assertEqual(color, "grey", (path, label))
+                self.assertIn("Status nicht verfügbar", text, (path, label))
+                self.assertNotIn("System gepflegt", text, (path, label))
+                self.assertEqual(render(card["icon"], values, entity=self.CARE), "mdi:help-circle-outline")
+
+    def test_radio_cards(self) -> None:
+        for entity, levels in (
+            ("sensor.homematic_ip_zentrale_duty_cycle_level", (("0", "green"), ("50", "orange"), ("80", "red"))),
+            ("sensor.homematic_ip_zentrale_carrier_sense_level", (("0", "green"), ("20", "orange"), ("50", "red"))),
+        ):
+            card = self.card("sections/system.yaml", entity)
+            for value, color in levels:
+                self.assertEqual(self.shown(card, {entity: value})[0], color, (entity, value))
+            for label, gone in MISSING.items():
+                color, text = self.shown(card, self.without({}, entity, gone))
+                self.assertEqual(color, "grey", (entity, label))
+                self.assertIn("Nicht verfügbar", text, (entity, label))
+
+    def test_openccu_message_cards(self) -> None:
+        clear = {self.ALARM: "0", self.SERVICE: "0",
+                 self.COUNT: {"state": "0", "summary": "Keine Servicemeldungen"}}
+        service = {**clear, self.SERVICE: "1", self.COUNT: {"state": "1", "summary": "Batterie schwach"}}
+        for path, warning in (("sections/sicherheit.yaml", "orange"), ("sections/system.yaml", "red")):
+            card = self.card(path, self.SERVICE)
+            self.assertEqual(self.shown(card, clear)[0], "green", path)
+            color, text = self.shown(card, service)
+            self.assertEqual((color, "Batterie schwach" in text), (warning, True), path)
+            for source in (self.SERVICE, self.COUNT):
+                for label, gone in MISSING.items():
+                    color, text = self.shown(card, self.without(clear, source, gone))
+                    self.assertEqual(color, "grey", (path, source, label))
+                    self.assertIn("Meldungen nicht verfügbar", text, (path, source, label))
+                    self.assertNotIn("Keine", text, (path, source, label))
+
+    def test_known_alarm_is_named_while_service_messages_are_missing(self) -> None:
+        card = self.card("sections/sicherheit.yaml", self.SERVICE)
+        color, text = self.shown(card, {self.ALARM: "2", self.SERVICE: "unavailable"})
+        self.assertEqual(color, "red")
+        self.assertIn("2 Alarmmeldung(en)", text)
+
+    def test_no_card_turns_green_without_any_value(self) -> None:
+        """Wächter für alle Karten, auch künftige: ohne jeden Wert nie grün."""
+        class Every(dict):
+            def __init__(self, state): self.state = state
+            def get(self, key, default=None): return self.state
+            def __getitem__(self, key): return self.state
+        seen = set()
+        for path in sorted(SHARED.rglob("*.yaml")):
+            for card in walk(load_resolved(path, ROOT)):
+                color = card.get("icon_color")
+                if not isinstance(color, str) or "green" not in color or "{" not in color:
+                    continue
+                seen.add((card.get("entity"), color))
+                for gone in ("unknown", "unavailable"):
+                    self.assertNotEqual(render(color, Every(gone), entity=card.get("entity")), "green",
+                                        (path.name, card.get("primary"), gone))
+        self.assertGreaterEqual(len(seen), 15)
+
+
 class LivingRoomOpeningTests(unittest.TestCase):
     def setUp(self) -> None:
         self.sensor = entry("magguu_wohnzimmer_oeffnung")

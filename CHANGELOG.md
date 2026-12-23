@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.14.9 – 2026-12-23
+
+### Fixed
+
+- Sicherheit (Startseite, Sicherheit, System): Grün erscheint nur beim Status „sicher“. Ohne Wert ist die Karte grau und zeigt „Status nicht verfügbar“.
+- Wartung (Startseite, System): Ohne Wert grau mit „Status nicht verfügbar“ statt grün „System gepflegt“.
+- Funkauslastung und Funkstörung: Ohne Messwert grau statt grün.
+- OpenCCU-Meldungen (Sicherheit, System): Fällt die Quelle aus, steht dort „Meldungen nicht verfügbar“ statt grün „Keine Meldungen“. Ein bekannter Alarm wird auch dann genannt, wenn die Servicemeldungen fehlen.
+
 ## 6.14.8 – 2026-12-22
 
 ### Fixed

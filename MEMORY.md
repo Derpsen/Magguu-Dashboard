@@ -4,7 +4,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 
 ## Stand
 
-- Version `6.14.8` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.8`, kein automatisches Ausrollen von main.
+- Version `6.14.9` (`VERSION`, Sensor `magguu_dashboard_version`); letzter Update-Pin `v6.14.8`, kein automatisches Ausrollen von main.
 - Stabile Home-Assistant-Version in der Recherche: **2026.12.2** (Release 2026-12-10). Quelle: https://github.com/home-assistant/core/releases/tag/2026.12.2 . Kein Kompatibilitäts-Claim. Abgleich: `python3 tools/ha-release-check.py`.
 - Reines HA-YAML. Kein `package.json`, kein Docker-Image, kein Unraid-Pull. Jeder Merge ist **Actions-only**.
 - Owner **Bot & Dashboard** (auch MagguuBot). Ergebnis nur an Buddy, eine Done-Meldung, max. ~800 Zeichen. Nie 1:1 an Marco.
@@ -28,7 +28,7 @@ Helfer-Gedächtnis für Magguu-Dashboard. Regeln, Design, QA und die heutigen Gu
 Kurzfassung; die erzwungenen Details und Tests stehen in `AGENTS.md`.
 
 - Nicht erreichbar: eine Quelle. Sensor und Liste filtern `unavailable` auf light/switch/climate/cover/media_player, ohne Bad-Licht und Festavia. Wetter und `unknown` zählen nicht. Jinja-Filter vor dem `+` in eine `{% set %}`-Variable legen. Test `tests/test_unavailable_source.py`. Im echten HA ungetestet.
-- Sicherheitsstatus `pruefen`, wenn Alarm- oder Öffnungszahl keine Zahl ist. `sensor.magguu_offene_fenster` (6.14.8): bekannt offen schlägt unbekannt. Verfügbar, wenn eine Öffnung offen ist oder alle bekannt sind; Attribut `unbekannt` > 0 heißt Mindestwert, jeder Verbraucher muss das kennzeichnen. Die Abwesenheitswarnung hängt nicht am Zähler; nicht verfügbar nur bei abwesend, Öffnungen unbekannt und kein Licht an. Wohnzimmer-Öffnung ist nur dann `off`, wenn Fenster und Tür bekannt geschlossen sind; sonst schließen Gute Nacht und Filmabend die Rollläden nicht. Abwesenheit zählt die Bad-Ringe ch8/ch12 nicht, die Lichtgruppe enthält sie weiter. Wartungstext nennt die Homematic-Batterien, die der Zähler schon enthielt. Test `tests/test_status_truth.py`.
+- Sicherheitsstatus `pruefen`, wenn Alarm- oder Öffnungszahl keine Zahl ist. `sensor.magguu_offene_fenster` (6.14.8): bekannt offen schlägt unbekannt. Verfügbar, wenn eine Öffnung offen ist oder alle bekannt sind; Attribut `unbekannt` > 0 heißt Mindestwert, jeder Verbraucher muss das kennzeichnen. Die Abwesenheitswarnung hängt nicht am Zähler; nicht verfügbar nur bei abwesend, Öffnungen unbekannt und kein Licht an. Wohnzimmer-Öffnung ist nur dann `off`, wenn Fenster und Tür bekannt geschlossen sind; sonst schließen Gute Nacht und Filmabend die Rollläden nicht. Abwesenheit zählt die Bad-Ringe ch8/ch12 nicht, die Lichtgruppe enthält sie weiter. Wartungstext nennt die Homematic-Batterien, die der Zähler schon enthielt. Karten färben grün nur bei ausdrücklich gutem Wert, nie als Standardfall; ohne Wert grau mit Text (6.14.9). Ein Wächtertest prüft jede Karte mit grünem `icon_color`. Test `tests/test_status_truth.py`.
 - Als Nächstes: vier Karten unter `dashboard/magguu-dashboard/shared/cards/next-events/`. Getrennte Dateien, weil eine Liste nicht in die cards-Liste der Hülle darf und die Section je Gerät anders ist (Tablet: Untertitel und `column_span: 2`).
 - Release-Pin: `update-ha.sh` lädt nur das Asset in `ARCHIVE_URL` mit passender `ARCHIVE_SHA256` (erster Pin `v6.10.4` = `002f170`, aktuell `v6.14.8`). Pin nur über `tools/release-pin.sh`. Der Updater in `/config` bleibt nach einer Installation erhalten (Archive tragen den vorherigen Pin). Ein neueres Release ersetzt ihn nur über das Asset `magguu-dashboard-update.sh` nach dem SHA-256-Digest von GitHub, nie über `main`, nie als Downgrade. Tag `v6.10.4` wurde per Ruleset-Bypass angelegt (Tag-Erstellung ist eingeschränkt).
 - Update-Zeitlimit: Archiv-curl `--retry 1 --retry-delay 2 --retry-max-time 25 --connect-timeout 10 --max-time 15`, dazu zwei kurze Abfragen à 5 s. Summe max. 42 s. HA bricht `shell_command` nach 60 s ab. Zeitlimit endet als „Fehlgeschlagen“, nicht als „Aktualisierung läuft“. Ein Neustart mitten im Lauf setzt denselben Status auf Fehlgeschlagen, aber nur solange er noch „Aktualisierung läuft“ ist.
@@ -65,7 +65,7 @@ Details und Sperren in `AGENTS.md`. Addon live **v12.1.10**. Whisper Messenger r
 
 ## Hard-refactor ROI backlog
 
-Stand 6.14.8, kein weiterer Schnitt ohne Beleg:
+Stand 6.14.9, kein weiterer Schnitt ohne Beleg:
 
 - Hue-Raumgruppe und Einzelmitglied werden in `magguu_lichter_an` und den Raumzählern beide gezählt. `expand` klappt Hue-Gruppen nicht auf. Nicht geändert: ohne die live `entity_id` der Gruppen wäre das Weglassen der Gruppe ein Unterzählen.
 - `taste_kurz` und `taste_lang` prüfen keinen neueren Zeitstempel. Der Schlafzimmer-Schutz bleibt die engere Fassung. Kein Beleg, dass die anderen Tasten einen wiederhergestellten Druck auslösen.
