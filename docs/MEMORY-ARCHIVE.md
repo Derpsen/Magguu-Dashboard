@@ -315,3 +315,8 @@ Base commit ccfcd8e, 2026-11-04. Hard-refactor pass found no cut with ROI (valid
 ## MagguuUI v12.1.9 Forever QoL parity (2026-11-09)
 
 - Mirror of MagguuBot/MagguuUI product facts: Forever portable QoL (SmartTab, Keybinds, Boost, BigWigsStyle) + MapNotes import with HandyNotes; Forever Optional still without MapNotes. Zygor/RXP never public.
+
+## Aus MEMORY.md ausgelagert (2026-12-23)
+
+- 6.13.0 live: `let html` im Routinen-Template brach mit ButtonCardJSTemplateError (button-card übergibt `html` als Parameter). Sichtbarkeitsbedingungen `state`/`state_not` auf fehlende Entitäten blendeten im Live-Frontend auch den Dienste-Hinweis aus; Hinweise, die bei fehlendem Paket erscheinen sollen, ohne visibility und mit Jinja-Text bauen.
+- Release-Pin: Tag `v6.10.4` wurde per Ruleset-Bypass angelegt (Tag-Erstellung ist eingeschränkt).

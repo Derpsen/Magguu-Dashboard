@@ -266,7 +266,7 @@ Kinderzimmer-Kamera:
 Definiert in `docs/optional/magguu_dienste.yaml` (REST-Sensoren, URLs/Tokens nur per !secret; die GitHub-Deploy-Abfragen auf die öffentlichen Repos laufen ohne Token). Erst aktiv, wenn Homebase das Paket nach /config/packages/ kopiert und die Secrets setzt; bis dahin zeigt die Seite „Magguu-Dienste“ „nicht eingerichtet“.
 
 - `sensor.magguu_bot_status` – MagguuBot GET /api/status (Bearer-Token STATUS_API_TOKEN); Attribute uptimeSeconds, build, webhooks, faq (anonyme FAQ-Nutzung der letzten 7 Tage: windowDays, total, bySource, top mit id/title/count; nur Zähler, keine Nutzerdaten), unseen (Bericht über große ungesehene Plex-Medien: generatedAt, minAgeDays, staleDays, partial, items mit title/library/type/sizeBytes/lastPlayedAt/addedAt; nur Titel, Größe, Bibliothek, letzte Sicht; keine Nutzerdaten, rein lesend)
-- `sensor.magguu_website_status` – TODO: Website-/api/status existiert noch nicht (Webcraft); vorläufig /api/health (status, timestamp)
+- `sensor.magguu_website_status` – liest /api/health (status, timestamp); TODO: /api/v1/status ist seit 2026-10-25 öffentlich, hat aber anderes JSON und ist noch nicht angebunden
 - `sensor.magguu_bot_letzter_deploy` – letzter `docker.yml`-Run von Derpsen/MagguuBot auf `main` (GitHub API)
 - `sensor.magguu_website_letzter_deploy` – letzter `docker.yml`-Run von Derpsen/MagguuUI-Website auf `main` (GitHub API)
 

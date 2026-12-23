@@ -4,8 +4,8 @@
 # Benötigte Secrets (nie committen):
 #   magguu_bot_status_url        z. B. http://<unraid-ip>:3000/api/status (LAN, nicht öffentlich)
 #   magguu_bot_status_auth       "Bearer <STATUS_API_TOKEN aus dem MagguuBot-Container>"
-#   magguu_website_status_url    Website-Status-Endpoint (TODO: /api/status gibt es noch nicht;
-#                                 bis dahin <website>/api/health)
+#   magguu_website_status_url    <website>/api/health (TODO: /api/v1/status ist öffentlich,
+#                                 hat aber anderes JSON und ist noch nicht angebunden)
 # Die beiden GitHub-Abfragen (letzter Deploy) gehen ohne Token: MagguuBot und MagguuUI-Website
 # sind öffentlich, 2 × 4 Abrufe/h liegen weit unter GitHubs Limit von 60/h ohne Anmeldung.
 # Ein früher gesetztes Secret github_status_auth wird nicht mehr gebraucht und kann aus
@@ -37,7 +37,7 @@ rest:
       - name: Magguu Website Status
         unique_id: magguu_website_status
         icon: mdi:web
-        # /api/health liefert {status, timestamp}; ein späteres /api/status soll status beibehalten.
+        # /api/health liefert status und timestamp auf oberster Ebene; /api/v1/status steckt in "data".
         value_template: "{{ value_json.status | default('unbekannt') }}"
         json_attributes:
           - timestamp
