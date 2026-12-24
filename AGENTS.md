@@ -68,7 +68,7 @@ Erst analysieren, dann Plan, dann Umsetzung. Offenes nach `TASKS.md`. Limits: `s
 
 Kanonisch Website/Bot, hier nur der Kurzstand:
 
-- MagguuUI **v12.1.10**, ein Paket Retail + Forever. Optional: Whisper Messenger (replaced WIM), HandyNotes und MapNotes nur Retail. Forever-Starter 4, Forever-Optional 10, ohne Northern Sky, HandyNotes und MapNotes. Forever-QoL: Smart Tab, Klassen-Keybinds, Boost, BigWigsStyle. Zygor/RXP nie öffentlich. Button **Apply Magguu profiles**. Kein WindTools, kein KeystoneLoot. Two-tone Namen, Schlüssel `SPLIT_NAMES` unverändert.
+- MagguuUI **v12.1.10**, ein Paket Retail + Forever. Optional: Whisper Messenger (replaced WIM), HandyNotes und MapNotes nur Retail. Forever-Starter 5 (mit BigWigs Forever), Forever-Optional 10, ohne Northern Sky, HandyNotes und MapNotes. Forever-QoL: Smart Tab, Klassen-Keybinds, Boost, BigWigsStyle. Zygor/RXP nie öffentlich. Button **Apply Magguu profiles**. Kein WindTools, kein KeystoneLoot. Two-tone Namen, Schlüssel `SPLIT_NAMES` unverändert.
 - Node 26 ist live (Bot `>=26`, Website `>=26.12.0`, LTS Lithium seit 2026-10-28, v26.13.0, Maintenance 2027-10-20, Ende 2029-04-30). Hier kein `package.json` und kein npm. Container uid 99, Cosign keyless. Impressum: nicht-kommerziell, Schweiz, `contact@magguu.xyz`, kein Name, keine Adresse. Keine konkreten Image-Digests in dieser Datei.
 - Gesperrte Majors (u. a. h3 2, js-yaml 5 in Bot und Dashboard, satori >=0.48, Website-TypeScript 7, `@types/node` 27) nur mit Marcos Ja und nie nebenbei einführen. Gültige Liste: Skill `magguu-regeln` → „Gesperrte Majors“. `renovate.json` hier hat keine npm-Sperren.
 
